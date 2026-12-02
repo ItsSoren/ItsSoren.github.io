@@ -497,7 +497,24 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 .market-offer-text small{color:#dfb1c4;font-size:10px}
 .market-display{display:grid;gap:10px}
 .market-readout{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px 12px}
-.market-readout .market-specs{flex:1 0 100%;margin:2px 0 6px}.market-readout p{margin:2px 0;color:#e5b1bd;font:12px var(--fil-mono)}
+
+.market-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+#market-filters{display:flex;gap:6px;flex-wrap:wrap}
+#market-count,.market-empty{color:#d39caf;font:12px var(--fil-mono)}
+#market-offers .market-empty{grid-column:1/-1;margin:8px 0 35px}
+#station-page .market-offer-select[data-sold]{opacity:.64}
+.market-compare-head label{display:flex;gap:7px;align-items:center;flex-wrap:wrap;color:#edc0d0;font:12px var(--fil-mono)}
+.market-compare-head select{max-width:100%}
+.market-comparison{flex:1 0 100%;min-width:0;margin:6px 0 4px}
+.market-deltas{width:100%;margin-top:7px;border-collapse:collapse;font:12px var(--fil-mono)}
+.market-deltas th,.market-deltas td{padding:5px;text-align:right;border-bottom:1px solid #ac728341}
+.market-deltas th:first-child{text-align:left}
+.market-deltas thead th{color:#d9a5b6;font-size:11px}
+.market-deltas [data-delta=plus]{color:#a7dfbd}
+.market-deltas [data-delta=minus]{color:#f0a48d}
+.market-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+@media(max-width:670px){#market-offers .market-manifest{grid-template-columns:repeat(3,minmax(0,1fr))}.market-offer-text small{line-height:1.55}}
+.market-readout p{margin:2px 0;color:#e5b1bd;font:12px var(--fil-mono)}
 .market-readout .primary-action{margin-left:auto}
 .market-dock-switch{margin-bottom:10px;justify-content:flex-end}
 #station-page #market-crates,#station-page #market-exchanges,#station-page #cargo-stock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 15px}
@@ -724,7 +741,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <section id="supply-panel" class="economy-panel" aria-label="Ravitaillement" hidden>
  <div class="deck-switch market-dock-switch" id="market-tabs" role="group" aria-label="Services du ravitaillement"><button type="button" class="deck-tab" data-service="offers" aria-pressed="true">Vaisseaux</button><button type="button" class="deck-tab" data-service="stock" aria-pressed="false">Réserve</button><button type="button" class="deck-tab" data-service="crates" aria-pressed="false">Caisses</button><button type="button" class="deck-tab" data-service="exchanges" aria-pressed="false">Échanges</button></div>
 
- <section id="market-ship-section" class="market-chapter"><div class="station-section-head"><h2>Offres de l’heure</h2><p id="market-clock"></p></div><div id="market-offers"></div></section>
+ <section id="market-ship-section" class="market-chapter"><div class="station-section-head"><h2>Offres de l’heure</h2><p id="market-clock"></p></div><div class="market-tools"><div id="market-filters" role="group" aria-label="Filtrer les offres"><button type="button" class="deck-tab" data-filter="all" aria-pressed="true">Tout</button><button type="button" class="deck-tab" data-filter="affordable" aria-pressed="false">Dans mon budget</button><button type="button" class="deck-tab" data-filter="open" aria-pressed="false">Disponibles</button></div><output id="market-count" aria-live="polite"></output></div><div id="market-offers"></div></section>
  <section id="cargo-section" class="market-chapter"><div class="station-section-head"><h2>Caisses en réserve</h2></div><div id="cargo-stock"></div><p id="cargo-empty" hidden>Ta réserve est vide.</p></section>
  <section id="crates-section" class="market-chapter"><div class="station-section-head"><h2>Caisses à ouvrir</h2></div><div id="market-crates"></div></section>
  <section id="exchange-section" class="market-chapter"><div class="station-section-head"><h2>Échanges de ressources</h2></div><div id="market-exchanges"></div></section>
@@ -3063,7 +3080,15 @@ function marketOffers(slot){
  return mks.map((mk,i)=>{
   const promo=(slot+i)%3===0?.79:.94+r()*.13;
   return {id:'offer-'+i,mk,promo,hullSeed:hullRegistry.seedFor('market:'+slot+':'+i+':'+mk),price:Math.round(shipCatalog[mk-1].price*promo/100)*100};
- });
+ }).concat([
+  {mk:1,price:12000,promo:1,starter:true},
+  {mk:2,price:32000,promo:1},
+  {mk:4+Math.floor(r()*3),promo:1}
+ ].map((extra,i)=>{
+  const serial=i+3;
+  return {...extra,id:'offer-'+serial,hullSeed:hullRegistry.seedFor('market:'+slot+':'+serial+':'+extra.mk),
+   price:extra.price??shipCatalog[extra.mk-1].price};
+ }));
 }
 function buyOffer(state,slot,id){
  if(slot!==hourSlot())return null;
@@ -4581,37 +4606,119 @@ function supplyRow(title,description,kind){
  else{const crate=crateImage('crate-thumb');crate.dataset.kind=kind;row.append(crate,line);}
  return row;
 }
+
+const marketStats=[
+ ['Coque','hp'],['Bouclier','shield'],['Vitesse','speed'],['Dégâts','damage'],['Portée','range']
+];
+let marketFilter='all',marketReference=null;
+function marketSold(state,slot,offer){
+ return state.economy.market.slot===slot&&state.economy.market.bought.includes(offer.id);
+}
+function marketComparison(state,unit){
+ const panel=economyNode('div','market-comparison'),header=economyNode('div','market-compare-head');
+ const label=economyNode('label','','Comparer à');
+ const select=economyNode('select','economy-select');
+ const options=state.economy.ships;
+ const own=ownedShip(state,marketReference)??ownedShip(state,selectedShipId)??options[0];
+ for(const s of options){
+  const stats=fleetShipStats(s,state);
+  const number=s.id.startsWith('ship-')?' · #'+s.id.slice(5):'';
+  const option=economyNode('option','',stats.name+number+' · MK'+s.mk+' · niv. '+s.level);
+  option.value=s.id;option.selected=s===own;select.append(option);
+ }
+ label.append(select);header.append(label);panel.append(header);
+ const table=economyNode('table','market-deltas');
+ const top=table.createTHead().insertRow();
+ for(const heading of ['Statistique','Offre','Ma flotte','Écart']){
+  const th=economyNode('th','',heading);th.scope='col';top.append(th);
+ }
+ const rows=table.createTBody();
+ const refresh=()=>{
+  const reference=ownedShip(state,select.value);
+  const stats=reference?fleetShipStats(reference,state):null;
+  rows.replaceChildren(...marketStats.map(([name,key])=>{
+   const row=document.createElement('tr'),th=economyNode('th','',name);
+   th.scope='row';row.append(th);
+   const deal=unit[key],delta=stats?Math.round((deal-stats[key])*10)/10:0;
+   row.insertCell().textContent=fmt.format(deal);
+   row.insertCell().textContent=stats?fmt.format(stats[key]):'—';
+   const diff=row.insertCell();
+   diff.dataset.delta=delta>0?'plus':delta<0?'minus':'equal';
+   diff.textContent=stats?(delta>0?'+':'')+fmt.format(delta):'—';
+   return row;
+  }));
+ };
+ select.onchange=()=>{marketReference=select.value;refresh();};
+ refresh();panel.append(table);return panel;
+}
 function renderMarketOffers(state,slot){
- const offers=marketOffers(slot),deck=$('market-offers');
+ const all=marketOffers(slot),deck=$('market-offers');
+ const sold=o=>marketSold(state,slot,o);
+ const affordable=o=>!sold(o)&&state.credits>=o.price;
+ const offers=all.filter(o=>marketFilter==='all'||(marketFilter==='affordable'?affordable(o):!sold(o)));
+ for(const button of $('market-filters').querySelectorAll('button')){
+  button.setAttribute('aria-pressed',String(button.dataset.filter===marketFilter));
+ }
+ $('market-count').textContent=all.filter(affordable).length+' offre(s) à portée du budget';
+ if(!offers.length){
+  disposeShipStage();
+  deck.replaceChildren(economyNode('p','market-empty',marketFilter==='affordable'?
+   'Aucune offre disponible dans ton budget. « Tout » affiche le catalogue et les crédits manquants.':
+   'Les offres de cette rotation ont été achetées.'));
+  return;
+ }
  const chosen=offers.find(o=>o.id===activeOffer)??offers[0],display=economyNode('section','market-display'),manifest=economyNode('div','market-manifest');
  activeOffer=chosen.id;
- const sold=o=>state.economy.market.slot===slot&&state.economy.market.bought.includes(o.id);
  const designOf=o=>fleetShipStats(item(o.id,o.mk,o.hullSeed),state);
  for(const o of offers){
   const model=designOf(o);
   const pick=economyButton('',()=>{
    activeOffer=o.id;renderMarketOffers(state,slot);
-   deck.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+   deck.querySelector('.market-offer-select[aria-pressed=true]')?.focus({preventScroll:true});
   });
-  const line=economyNode('span','market-offer-text');
-  line.append(economyNode('strong','',model.name),economyNode('small','','MK'+o.mk+(sold(o)?' · Acheté':o.promo===.79?' · −21 %':'')));
+  const line=economyNode('span','market-offer-text'),detail=economyNode('small','');
+  detail.append('MK'+o.mk+' · ',resourceAmount('credits',o.price));
+  if(sold(o))detail.append(' · Acheté');
+  else if(o.promo===.79)detail.append(' · −21 %');
+  else if(o.starter)detail.append(' · Recrue');
+  line.append(economyNode('strong','',model.name),detail);
   pick.className='market-offer-select';pick.setAttribute('aria-pressed',String(o===chosen));
+  if(sold(o))pick.dataset.sold='';
   pick.append(shipThumbnail(model),line);manifest.append(pick);
  }
  const unit=designOf(chosen);
- const caption='MK'+chosen.mk+' · '+unit.role+(chosen.promo===.79?' · Promotion −21 %':'');
+ const caption='Châssis MK'+chosen.mk+' · '+unit.role+(chosen.promo===.79?' · Promotion −21 %':'');
  const readout=economyNode('div','market-readout');
  const purchase=economyButton(sold(chosen)?'Acheté':resourceCost({credits:chosen.price},'Acheter ·'),()=>{
   const ship=buyOffer(state,slot,chosen.id);
-  if(ship){selectedShipId=ship.id;economyUpdate(unit.name+' est au Hangar.');}else renderEconomy();
+  if(ship){
+   selectedShipId=ship.id;activeOffer=chosen.id;marketFilter='all';
+   economyUpdate(unit.name+' est au Hangar.');
+   $('market-offers').querySelector('[data-role=hangar]')?.focus({preventScroll:true});
+  }else renderEconomy();
  },sold(chosen)||state.credits<chosen.price);
  purchase.classList.add('primary-action');purchase.dataset.role='purchase';
- const weapon=economyNode('p','',tacticalWeapon(unit).name+' · '+unit.range+' de portée · '+unit.technology);
- const specs=fleetStatGrid(unit);specs.classList.add('market-specs');
+ const weapon=economyNode('p','',tacticalWeapon(unit).name+' · '+unit.technology);
+ const actions=economyNode('div','market-actions');
  if(!sold(chosen)&&state.credits<chosen.price)weapon.append(' · ',resourceCost({credits:chosen.price-state.credits},'Il manque'));
- readout.append(specs,weapon,purchase);
+ const delivered=sold(chosen)&&state.economy.ships.find(s=>s.mk===chosen.mk&&s.hullSeed===chosen.hullSeed);
+ if(delivered){
+  const hangar=economyButton('Voir au Hangar',()=>{
+   selectedShipId=delivered.id;fleetOnly=false;location.hash='#hangar';
+  });
+  hangar.dataset.role='hangar';actions.append(hangar);
+ }
+ actions.append(purchase);
+ readout.append(marketComparison(state,unit),weapon,actions);
  display.append(shipStage(unit,unit.name,caption,'market-'+slot+'-'+chosen.id),readout);deck.replaceChildren(manifest,display);
 }
+$('market-filters').addEventListener('click',event=>{
+ const choice=event.target.closest('button[data-filter]');
+ if(!choice)return;
+ marketFilter=choice.dataset.filter;renderMarketOffers(fleetState,hourSlot());
+});
+
+
 function displayMarket(){
  const state=fleetState,slot=hourSlot();
  const crates=Object.values(state.economy.crates).reduce((sum,n)=>sum+n,0);
