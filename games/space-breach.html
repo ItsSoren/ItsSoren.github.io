@@ -497,7 +497,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 .market-offer-text small{color:#dfb1c4;font-size:10px}
 .market-display{display:grid;gap:10px}
 .market-readout{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px 12px}
-.market-readout p{margin:2px 0;color:#e5b1bd;font:12px var(--fil-mono)}
+.market-readout .market-specs{flex:1 0 100%;margin:2px 0 6px}.market-readout p{margin:2px 0;color:#e5b1bd;font:12px var(--fil-mono)}
 .market-readout .primary-action{margin-left:auto}
 .market-dock-switch{margin-bottom:10px;justify-content:flex-end}
 #station-page #market-crates,#station-page #market-exchanges,#station-page #cargo-stock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 15px}
@@ -773,7 +773,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
  <canvas id="sortie-map" tabindex="0" aria-label="Carte tactique. Clic gauche pour sélectionner, clic droit pour commander."></canvas>
  
 <div class="sortie-head"><div><div class="tactical-overline"><span>NYMÉRA</span> // OPÉRATION <span id="sortie-sector"></span></div><h2><span id="sortie-name">Point d'ancrage</span> <span id="sortie-test-label" class="debug-combat-label" hidden>TEST · sans sauvegarde</span></h2></div><div id="sortie-objective"><span id="sortie-signal"></span><progress id="capture-bar" max="12" value="0" aria-label="Progression de l’objectif"></progress></div><div class="tactical-time"><output id="sortie-time">2:00</output><button id="sortie-pause" type="button">Ⅱ Pause</button></div></div>
-<aside class="tactical-nav" aria-label="Navigation tactique"><div class="tactical-nav-actions"><button id="radar-focus" class="tactical-nav-btn" type="button" title="Recentrer sur la flotte (C)">Flotte</button><button id="radar-toggle" class="tactical-nav-btn" type="button" aria-controls="tactical-radar" aria-expanded="false">Radar</button></div><canvas id="tactical-radar" width="300" height="176" role="img" aria-label="Radar tactique. Clique sur une zone pour y déplacer la caméra." hidden></canvas></aside>
+<aside class="tactical-nav" aria-label="Navigation tactique"><div class="tactical-nav-actions"><button id="radar-focus" class="tactical-nav-btn" type="button" title="Recentrer sur la flotte (C)">Flotte</button><button id="radar-objective" class="tactical-nav-btn" type="button" title="Centrer sur l’objectif (O)">Objectif</button><button id="radar-toggle" class="tactical-nav-btn" type="button" aria-controls="tactical-radar" aria-expanded="false">Radar</button></div><canvas id="tactical-radar" width="300" height="176" role="img" aria-label="Radar tactique. Clique sur une zone pour y déplacer la caméra." hidden></canvas></aside>
 <div id="sortie-lab" hidden><label>Arme <select id="sortie-lab-weapon"></select></label><label>Protocole <select id="sortie-lab-protocol"></select></label><button id="sortie-lab-reset" type="button">Réarmer les cibles</button></div>
 <div class="sortie-controls">
  <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button></div></section>
@@ -1902,7 +1902,7 @@ $('prepare-mission').onclick=()=>{
  if(!selectedMission||briefing.open)return;
  $('brief-title').textContent=selectedMission.name;
  $('brief-meta').textContent='Briefing · '+current.name+' · '+selectedMission.level+'/6';
- $('brief-objective').textContent=selectedMission.objective;
+ $('brief-objective').textContent=fleetEngagement(selectedMission)?'Neutraliser l’escadre ennemie.':selectedMission.objective;
  $('brief-content').textContent=selectedMission.brief;updateBriefSortie();
  briefingOpenedAt=performance.now();resumeClockAfterBriefing=clockStop===null;
  if(resumeClockAfterBriefing)clockStop=orbitClock(briefingOpenedAt);
@@ -3384,6 +3384,7 @@ function flyBolts(s,dt){
    }
   }
   const run=Math.min(b.speed*dt,b.distance),dx=b.dx*run,dy=b.dy*run;
+  if(!clearLane(s.rules,b,{x:b.x+dx,y:b.y+dy})){b.distance=0;continue;}
   const contacts=[];
   for(const u of enemies){
    if(!alive(u)||b.hit.has(u))continue;
@@ -3439,7 +3440,7 @@ function activateProtocol(s,p=null){
   if(protocol.effect==='guided')u.guidedUntil=s.time+protocol.duration;
   if(protocol.effect==='resonance')u.resonanceUntil=s.time+protocol.duration;
   if(protocol.effect==='jump'){
-   const to={x:clamp(x+(i%4-(Math.min(group.length,4)-1)/2)*34,38,s.rules.w-38),y:clamp(y+(Math.floor(i/4))*36,38,s.rules.h-38)};
+   const to=clearPoint(s.rules,{x:clamp(x+(i%4-(Math.min(group.length,4)-1)/2)*34,38,s.rules.w-38),y:clamp(y+(Math.floor(i/4))*36,38,s.rules.h-38)},36);
    u.jump={from:{x:u.x,y:u.y},to,begin:s.time+2.18,end:s.time+3};u.order=null;
   }
   if(!p)battleSpark(s,u.x,u.y,'#ff9edf','ability',1.4);
@@ -3479,6 +3480,198 @@ function tickJump(s,u,dt){
 
 function ship(model,side,x,y){return {...model,side,x,y,hpMax:model.hp,shieldMax:model.shield,dir:side?PI:0,cool:0,moving:false,order:null};}
 
+
+const patrolsByLevel=[
+ [1,1],[1,1,2],[1,2,2],[2,2,3,3,4],[2,3,3,4,4,5],
+ [3,3,4,4,5,5,6],[4,4,5,5,6,6,7],[4,5,5,6,6,7,8],[5,5,6,6,7,8,9]
+];
+const sectorLiveries=[
+ ['Escadre Rubicon','#bd725f'],['Flotte du Sillage','#6795a7'],['Réseau Cendre','#ae9074'],['Garde de l’Aube','#997eab']
+];
+function fleetEngagement(m){return m.id!==anchor&&m.kind==='target'&&(m.level>=5||m.sector%3!==1);}
+function frontPlan(m){
+ const {level,sector,kind}=m,r=rand(hash(sector,level,m.id.length)*0x7fffffff|0);
+ const w=3900+level*80,h=2430+level*55;
+ const y=h*(.46+(r()-.5)*.11),base={x:w*.63,y};
+ const entry={x:w*.086,y:y+(sector%2?175:-175)};
+ const control=[{x:w*.39,y:y+(sector%2?400:-400),label:'Relais avancé'},
+  {x:w*.55,y:y+(sector%2?-440:440),label:'Relais latéral'},{...base,label:'Balise principale'}];
+ let points=kind!=='capture'?[]:level>=4?control: [control[0],control[2]];
+ const band=sector%2?1:-1;
+ const patterns=[
+  [[.30,-155,246],[.46,67,290],[.63,-615,260],[.75,555,280],[.77,-275,190],[.39,-680,155],[.24,667,200]],
+  [[.27,-370,275],[.37,66,280],[.49,610,300],[.62,340,185],[.59,-490,270],[.74,-630,155],[.78,120,210]],
+  [[.22,480,206],[.31,-395,260],[.42,75,324],[.51,-560,216],[.63,590,272],[.74,-145,184],[.82,-580,215]]
+ ];
+ const names=['Ceinture de Nacre','Couloir des épaves','Récifs d’Obsidienne'];
+ const pattern=kind==='defend'?0:kind==='intercept'?2:(sector+level)%3;
+ const rocks=patterns[pattern].map(([x,offset,radius],i)=>({
+  x:w*x+(r()-.5)*55,y:y+band*offset+(r()-.5)*80,r:radius,seed:Math.floor(r()*999932),label:i<2?'Champ de débris':'Roche dense'
+ }));
+ points=points.map(point=>({...point,...clearPoint({rocks},point,125)}));
+ const hold=kind==='final'?34+(level-4)*3:kind==='defend'?27:8+Math.floor(level/2);
+ const waves=kind==='final'?(level>=8?[3,13,22]:[3,13]):kind==='defend'?(level>=5?[3,15]:[3]):[];
+ const exit={x:w-68,y:y-band*48};
+ return {extended:true,w,h,base:points[0]??clearPoint({rocks},base,135),entry,exit,points,rocks,terrainName:names[pattern],hold,radius:124,
+  limit:kind==='intercept'?175:kind==='final'?260:225,kind,waves,skirmish:fleetEngagement(m),
+  special:['base','target','intercept'].includes(kind),faction:sectorLiveries[sector%sectorLiveries.length]};
+}
+function edgeDistance(a,b,o){
+ const x=b.x-a.x,y=b.y-a.y,d=x*x+y*y;
+ const t=clamp(((o.x-a.x)*x+(o.y-a.y)*y)/(d||1),0,1);
+ return (a.x+x*t-o.x)**2+(a.y+y*t-o.y)**2;
+}
+function clearLane(rules,a,b,margin=0){
+ return !rules.rocks?.some(o=>edgeDistance(a,b,o)<(o.r+margin)**2);
+}
+function clearPoint(rules,p,margin=27){
+ let {x,y}=p;
+ for(const o of rules.rocks??[]){
+  const d=Math.hypot(x-o.x,y-o.y);
+  if(d>=o.r+margin)continue;
+  const angle=d<.1?PI:Math.atan2(y-o.y,x-o.x);
+  x=o.x+Math.cos(angle)*(o.r+margin);y=o.y+Math.sin(angle)*(o.r+margin);
+ }
+ return {x,y};
+}
+function buildLanes(rules){
+ const nodes=rules.rocks.flatMap(o=>Array.from({length:12},(_,i)=>{
+  const a=i*TAU/12;
+  return {x:o.x+Math.cos(a)*(o.r+53),y:o.y+Math.sin(a)*(o.r+53)};
+ })).filter(p=>clearLane(rules,p,p,32));
+ const edges=nodes.map((p,i)=>nodes.flatMap((q,j)=>i!==j&&clearLane(rules,p,q,23)?[[j,gapTo(p,q)]]:[]));
+ return {nodes,edges};
+}
+function findLane(rules,from,to){
+ if(!rules.extended||clearLane(rules,from,to,23))return [to];
+ const {nodes,edges}=rules.lanes,seen=new Set(),lengths=nodes.map(p=>clearLane(rules,from,p,22)?gapTo(from,p):Infinity);
+ const back=nodes.map(()=>-1);
+ let end=-1,best=Infinity;
+ for(let i=0;i<nodes.length;i++){
+  let next=-1,score=best;
+  for(let j=0;j<nodes.length;j++)if(!seen.has(j)&&lengths[j]<score){next=j;score=lengths[j];}
+  if(next<0)break;
+  seen.add(next);
+  const p=nodes[next],distance=gapTo(p,to);
+  if(score+distance<best&&clearLane(rules,p,to,23)){end=next;best=score+distance;}
+  for(const [j,gap] of edges[next])if(score+gap<lengths[j]){lengths[j]=score+gap;back[j]=next;}
+ }
+ if(end===-1)return [];
+ const path=[to];
+ while(end>=0){path.unshift(nodes[end]);end=back[end];}
+ return path;
+}
+function routeGoal(s,u,goal){
+ if(!s.rules.extended)return goal;
+ if(clearLane(s.rules,u,goal,23)){u.route=null;return goal;}
+ if(!u.route||gapTo(u.route.to,goal)>65||!u.route.points.length&&s.time>u.route.retry){
+  const to=clearPoint(s.rules,goal,33);
+  u.route={to:{x:goal.x,y:goal.y},points:findLane(s.rules,u,to),retry:s.time+.8};
+ }
+ const points=u.route.points;
+ while(points.length>1&&gapTo(u,points[0])<13)points.shift();
+ return points[0]??null;
+}
+function fleetOpponent(s,mk,index,x,y,wave=0){
+ const {mission,rules}=s,level=mission.level;
+ const faction=rules.faction;
+ const specialist=[0,1,4,3,5,7,8,10,9];
+ const durability=.57+level*.13;
+ const damage=(9+mk*4.2)*(.62+level*.128);
+ const color=faction[1];
+ const unit=ship({...hostile,name:faction[0]+' · MK'+mk,id:'hostile-'+mission.id+'-'+wave+'-'+index,
+  hullSeed:hullRegistry.seedFor(mission.id+'|'+wave+'|'+index),paint:color,color,mk,
+  weapon:specialist[Math.min(8,mk-1)],hp:Math.round((96+mk*50)*durability),shield:Math.round((12+mk*20)*durability),
+  speed:Math.max(58,146-mk*9),range:182+mk*21,damage,rate:.76+mk*.014,aim:.79,
+  armor:mk>=5?.09:0},1,x,y);
+ unit.wave=wave;return unit;
+}
+function deployFleet(s,marks,wave=0){
+ const {rules:{base,w,h},mission}=s,band=(mission.sector+wave)%2?1:-1;
+ const entry=wave?{x:w+150,y:clamp(base.y+band*(wave%2?480:730),160,h-180)}:
+  {x:s.rules.skirmish?w*.82:w*.67,y:base.y+band*(s.rules.points.length?390:200)};
+ if(wave){
+  s.approach={...entry,x:w-25,until:s.time+6,wave};
+ }
+ marks.forEach((mk,i)=>{
+  const station=!wave&&s.rules.points.length?s.rules.points[i%s.rules.points.length]:null;
+  const p=clearPoint(s.rules,{x:(station?station.x+330:entry.x)+Math.floor(i/3)*86,y:(station?.y??entry.y)+(i%3-1)*80},35);
+  const unit=fleetOpponent(s,mk,i,p.x,p.y,wave);
+  unit.patrol=station?clearPoint(s.rules,{x:station.x+68,y:station.y+(i%3-1)*92},35):wave?null:s.rules.skirmish?{x:w*.54,y:base.y}:{x:base.x+84+(i%2)*110,y:base.y+(i%3-1)*105};
+  if(!wave&&s.rules.kind==='intercept'){unit.convoy=true;unit.x-=130;}
+  s.foes.push(unit);
+ });
+}
+function frontObjective(s,dt){
+ const r=s.rules,{base,radius,hold,kind}=r;
+ if(r.skirmish){
+  const live=s.foes.filter(alive).length;
+  s.hold=hold*(1-live/s.enemyTotal);
+  s.signal=live?live+' hostiles · Escadre à neutraliser':'Escadre neutralisée';
+  if(!live)s.result='win';
+ }else if(r.special){
+  const target=s.priority;
+  s.hold=hold*clamp(1-(target.hp+target.shield)/(target.hpMax+target.shieldMax),0,1);
+  if(!alive(target))s.result='win';
+  else if(kind==='intercept'&&gapTo(target,r.exit)<17){s.result='loss';s.reason='Le convoi a atteint le couloir de sortie.';}
+  s.signal=kind==='intercept'?'Convoi vers la sortie est':kind==='base'?(s.foes.some(u=>u.relay&&alive(u))?'Station protégée par ses relais':'Station à découvert'):'Croiseur à neutraliser';
+ }else{
+  const area=u=>alive(u)&&gapTo(u,base)<=radius;
+  const entered=s.allies.some(area),contested=s.foes.some(area);
+  if(entered&&!contested)s.hold=Math.min(hold,s.hold+dt);
+  s.signal=contested?'Zone contestée':entered?'Balise en cours de sécurisation':'Rejoindre '+(base.label??'la balise');
+  if(kind==='capture'&&s.hold>=hold){
+   if(s.pointIndex===r.points.length-1)s.result='win';
+   else{r.base=r.points[++s.pointIndex];s.hold=0;s.signal='Relais sécurisé · Rejoindre '+r.base.label;}
+  }else if(kind==='capture'){
+   s.signal=(s.pointIndex+1)+' / '+r.points.length+' · '+s.signal;
+  }else{
+   const next=r.waves[s.waves];
+   if(next!==undefined&&s.hold>=next){
+    s.waves++;s.call=true;
+    const level=s.mission.level;
+    const marks=level>=8?[level-4,level-3,level-2]:level>=5?[level-3,level-2]:[1,Math.max(1,level-1)];
+    deployFleet(s,marks,s.waves);
+   }
+   const remaining=s.foes.filter(u=>u.wave&&alive(u)).length;
+   if(s.hold>=hold&&remaining)s.signal='Zone tenue · '+remaining+' renforts à repousser';
+   else if(s.hold>=hold&&s.waves===r.waves.length)s.result='win';
+   else if(s.approach&&s.time<s.approach.until)s.signal='Renforts '+s.waves+' / '+r.waves.length+' · approche est';
+  }
+ }
+ if(!s.result&&(!s.allies.some(alive)||s.time>=r.limit)){
+  s.result='loss';s.reason=s.allies.some(alive)?'Fenêtre d’opération écoulée.':'La flotte a été neutralisée.';
+ }
+}
+function frontBattle(ids,mission,progress,initial){
+ const rules=frontPlan(mission),level=mission.level;
+ rules.lanes=buildLanes(rules);
+ const {entry,base}=rules;
+ initial.rules=rules;initial.foes=[];initial.priority=null;initial.pointIndex=0;
+ initial.x=entry.x+235;initial.y=entry.y;initial.zoom=1.16;
+ initial.signal='Consulter le radar et engager la flotte';
+ initial.allies.forEach((u,i)=>{u.x=entry.x-Math.floor(i/5)*65;u.y=entry.y+(i%5-(Math.min(initial.allies.length,5)-1)/2)*70;});
+ deployFleet(initial,patrolsByLevel[level-1]);
+ if(rules.skirmish)initial.enemyTotal=initial.foes.length;
+ else if(rules.special){
+  const mk=rules.kind==='target'?Math.min(9,level+1):Math.max(1,level);
+  const p=clearPoint(rules,{x:base.x+140,y:base.y-20},55);
+  const unit=fleetOpponent(initial,mk,99,p.x,p.y);
+  unit.objective=rules.kind;unit.name={base:'Station protégée',target:'Croiseur de commandement',intercept:'Convoi'}[rules.kind];
+  unit.speed=rules.kind==='base'?0:rules.kind==='intercept'?43:unit.speed*.65;
+  if(rules.kind==='intercept'){unit.damage=0;Object.assign(unit,clearPoint(rules,{x:base.x-150,y:base.y+115},43));unit.departure=32;}
+  initial.priority=unit;initial.foes.push(unit);
+  if(rules.kind==='base')for(const side of [-1,1]){
+   const site=clearPoint(rules,{x:base.x-130,y:base.y+side*220},48);
+   const relay=fleetOpponent(initial,Math.min(level,3),side+105,site.x,site.y);
+   relay.relay=true;relay.speed=0;relay.name=side<0?'Relais nord':'Relais sud';
+   initial.foes.push(relay);
+  }
+ }
+ return initial;
+}
+
+
 function initialBattle(ids,mission=operationsById.get(anchor),progress=fleetState){
  const classic=mission.id===anchor,kind=mission.kind,sectorSix=!mission.final&&mission.level===6;
  const ward=kind==='defend'||kind==='final',special=['base','target','intercept'].includes(kind);
@@ -3517,9 +3710,11 @@ function initialBattle(ids,mission=operationsById.get(anchor),progress=fleetStat
    }
    if(kind==='intercept')foes[0].convoy=true;
  }
- return {mission,rules,priority,allies,foes,selection:new Set(allies),shots:[],effects:[],protocol:progress.economy.ability,readyAt:0,aiming:false,time:0,hold:0,waves:0,call:false,paused:false,result:null,settled:false,signal:special?'Cible à neutraliser':ward?'Zone à défendre':'Zone à capturer',x:920,y:540,zoom:1};
+ const initial={mission,rules,priority,allies,foes,selection:new Set(allies),shots:[],effects:[],protocol:progress.economy.ability,readyAt:0,aiming:false,time:0,hold:0,waves:0,call:false,paused:false,result:null,settled:false,signal:special?'Cible à neutraliser':ward?'Zone à défendre':'Zone à capturer',x:920,y:540,zoom:1};
+ return classic?initial:frontBattle(ids,mission,progress,initial);
 }
 function objectiveTick(s,dt){
+ if(s.rules.extended){frontObjective(s,dt);return;}
  const {base,radius,hold,limit,kind,exit,special}=s.rules;
  if(special){
   const escaped=kind==='intercept'&&alive(s.priority)&&gapTo(s.priority,exit)<12;
@@ -3572,7 +3767,8 @@ function nearest(units,p,max){
 }
 function tacticalOrder(s,p,target=null){
  s.allies.filter(u=>s.selection.has(u)&&alive(u)).forEach((u,i,group)=>{
-  u.order=target?{target}:{x:clamp(p.x+(i-(group.length-1)/2)*42,35,encounter.w-35),y:clamp(p.y,35,encounter.h-35)};
+  const destination={x:clamp(p.x+(i%5-(Math.min(group.length,5)-1)/2)*35,35,s.rules.w-35),y:clamp(p.y+Math.floor(i/5)*33,35,s.rules.h-35)};
+   u.route=null;u.order=target?{target}:clearPoint(s.rules,destination,34);
  });
  if(s.selection.size)s.ping={x:p.x,y:p.y,life:.65,target};
 }
@@ -3592,18 +3788,24 @@ function updateSortie(s,dt){
   if(u.order?.target&&!alive(u.order.target))u.order=null;
   const target=u.order?.target??nearest(u.side?s.allies:s.foes,u,u.side?520:u.range);
   const escort=u.convoy&&alive(s.priority)?{x:s.priority.x+40,y:s.priority.y-92}:null;
-   const goal=statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?s.rules.exit:u.side?(target??escort??(s.call?s.rules.base:null)):(u.order?.target??u.order);
+   const goal=statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(s.call?s.rules.base:u.patrol)):(u.order?.target??u.order);
   const look=(u.order?.target??(!u.order||u.side?target:null))??goal;
   if(look){
    const a=Math.atan2(look.y-u.y,look.x-u.x);
    u.dir+=clamp(Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir)),-dt*turnRate(u,s),dt*turnRate(u,s));
   }
   if(goal){
-   const d=gapTo(goal,u),stop=goal===target?u.range*.79:5*(u.formation??1);
-   if(d>stop+.05){const step=Math.min(u.speed*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1)*dt,d-stop);u.x+=(goal.x-u.x)*step/d;u.y+=(goal.y-u.y)*step/d;u.moving=true;}
-   else if(u.order&&!u.order.target)u.order=null;
+   const path=routeGoal(s,u,goal);
+   if(path){
+    const d=gapTo(path,u),stop=path===goal&&goal===target?u.range*.79:5*(u.formation??1);
+    if(d>stop+.05){
+     const step=Math.min(u.speed*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1)*dt,d-stop);
+     const projected={x:u.x+(path.x-u.x)*step/d,y:u.y+(path.y-u.y)*step/d};
+     if(clearLane(s.rules,u,projected,15)){u.x=projected.x;u.y=projected.y;u.moving=true;}
+    }else if(path===goal&&u.order&&!u.order.target)u.order=null;
+   }
   }
-  if(target&&u.damage>0&&u.cool<=0&&gapTo(u,target)<=u.range&&!statusActive(s,u,'silencedUntil')){
+  if(target&&u.damage>0&&u.cool<=0&&gapTo(u,target)<=u.range&&clearLane(s.rules,u,target)&&!statusActive(s,u,'silencedUntil')){
    const a=Math.atan2(target.y-u.y,target.x-u.x);
    if(Math.abs(Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir)))<((u.aim??.62)+(statusActive(s,u,'driftUntil')?.35:0))){
      fireWeapon(s,u,target);
@@ -3614,7 +3816,10 @@ function updateSortie(s,dt){
   const a=team[i],b=team[j],d=gapTo(a,b);
   if(!alive(a)||!alive(b)||d>=26)continue;
   const angle=d>.001?Math.atan2(b.y-a.y,b.x-a.x):i+j,step=(26-d)*Math.min(1,dt*4);
-  a.x-=Math.cos(angle)*step;a.y-=Math.sin(angle)*step;b.x+=Math.cos(angle)*step;b.y+=Math.sin(angle)*step;
+  const p={x:a.x-Math.cos(angle)*step,y:a.y-Math.sin(angle)*step};
+   const q={x:b.x+Math.cos(angle)*step,y:b.y+Math.sin(angle)*step};
+   if(clearLane(s.rules,a,p,18))Object.assign(a,p);
+   if(clearLane(s.rules,b,q,18))Object.assign(b,q);
  }
  flyBolts(s,dt);
  s.effects=s.effects.filter(e=>(e.ttl-=dt)>0);
@@ -3756,11 +3961,70 @@ function drawUnitBrackets(g,u,r,color){
  }
  g.stroke();
 }
+
+function rockSilhouette(o){
+ const r=rand(o.seed);
+ return Array.from({length:14},(_,i)=>{
+  const a=i*TAU/14,k=.79+r()*.19;
+  return {x:Math.cos(a)*o.r*k,y:Math.sin(a)*o.r*k};
+ });
+}
+function terrainTile(o){
+ if(o.tile)return o.tile;
+ const cn=document.createElement('canvas'),size=Math.ceil(o.r*2.15);
+ cn.width=cn.height=size;
+ const g=cn.getContext('2d'),r=rand(o.seed+19);
+ g.translate(size/2,size/2);
+ const shape=rockSilhouette(o);
+ g.beginPath();shape.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();
+ const grad=g.createLinearGradient(-o.r,-o.r,o.r,o.r);
+ grad.addColorStop(0,'#534553');grad.addColorStop(.38,'#352932');grad.addColorStop(1,'#1a1420');
+ g.fillStyle=grad;g.fill();g.strokeStyle='#ad849d6d';g.lineWidth=2;g.stroke();g.clip();
+ for(let i=0;i<2400;i++){
+  const x=(r()*2-1)*o.r,y=(r()*2-1)*o.r,k=r()*6+.8;
+  g.fillStyle=i%4?'#c499ab30':'#110e18aa';g.fillRect(x,y,k,k*.32);
+ }
+ for(let i=0;i<28;i++){
+  const x=(r()*2-1)*o.r,y=(r()*2-1)*o.r,k=5+r()*39;
+  const shade=g.createLinearGradient(x-k,y-k,x+k,y+k);
+  shade.addColorStop(0,'#1a142c9e');shade.addColorStop(1,'#b191a853');
+  g.beginPath();g.ellipse(x,y,k,k*.59,-.3,0,TAU);g.strokeStyle=shade;g.lineWidth=2+r()*3;g.stroke();
+ }
+ return o.tile=cn;
+}
+function drawFront(g,s,k,view){
+ if(!s.rules.extended)return;
+ const left=-view.l/k,top=-view.t/k,right=left+view.width/k,bottom=top+view.height/k;
+ for(const o of s.rules.rocks){
+  if(o.x+o.r<left||o.x-o.r>right||o.y+o.r<top||o.y-o.r>bottom)continue;
+  const tile=terrainTile(o);
+  g.drawImage(tile,o.x-tile.width/2,o.y-tile.height/2);
+  g.beginPath();g.setLineDash([6/k,5/k]);g.strokeStyle='#d5a28d7a';g.lineWidth=1/k;
+  g.arc(o.x,o.y,o.r,0,TAU);g.stroke();g.setLineDash([]);
+  g.fillStyle='#ddad9a';g.textAlign='center';g.font='600 '+Math.max(14,9/k)+'px Consolas,monospace';
+  g.fillText(o.label.toUpperCase(),o.x,o.y+o.r+19/k);
+ }
+ for(const [i,p] of s.rules.points.entries()){
+  if(i===s.pointIndex)continue;
+  const color=i<s.pointIndex?'#85d5aa':'#d7b490';
+  g.strokeStyle=color+'a0';g.fillStyle=color;g.lineWidth=1/k;
+  g.beginPath();g.setLineDash([4/k,4/k]);g.arc(p.x,p.y,42,0,TAU);g.stroke();g.setLineDash([]);
+  g.fillText(p.label.toUpperCase(),p.x,p.y-52);
+ }
+ if(s.approach&&s.time<s.approach.until){
+  const {x,y}=s.approach;
+  g.strokeStyle='#ef987f';g.lineWidth=2/k;g.beginPath();g.moveTo(x-23/k,y-15/k);g.lineTo(x-40/k,y);g.lineTo(x-23/k,y+15/k);g.stroke();
+  g.fillStyle='#f9b197';g.textAlign='right';g.font='600 '+Math.max(16,10/k)+'px Consolas,monospace';
+  g.fillText('CONTACT EST',x-46/k,y-8/k);
+ }
+}
+
+
 function tacticalDecoration(g,s,k){
  g.lineWidth=1/k;g.strokeStyle='#d5a29925';
  g.strokeRect(1,1,s.rules.w-2,s.rules.h-2);
  g.fillStyle='#dab2aa35';
- for(let x=80;x<encounter.w;x+=120)for(let y=76;y<encounter.h;y+=120){
+ for(let x=80;x<s.rules.w;x+=120)for(let y=76;y<s.rules.h;y+=120){
   g.fillRect(x-4,y,9,k);g.fillRect(x,y-4,k,9);
  }
 }
@@ -3925,15 +4189,21 @@ function renderSortie(s){
  if(tac.width!==Math.round(width*d)||tac.height!==Math.round(height*d)){tac.width=Math.round(width*d);tac.height=Math.round(height*d);}
  g.setTransform(d,0,0,d,0,0);
  battleBackdrop(g,s,width,height);g.translate(l,t);g.scale(k,k);
- for(const [x,y,r,a] of battleStars){g.fillStyle=rgb([222,215,239],a);g.fillRect(x,y,r,r);}
+ const xLayers=Math.ceil(s.rules.w/encounter.w),yLayers=Math.ceil(s.rules.h/encounter.h);
+ for(let ix=0;ix<xLayers;ix++)for(let iy=0;iy<yLayers;iy++){
+  const ox=ix*encounter.w,oy=iy*encounter.h;
+  if(ox*k+l>width||(ox+encounter.w)*k+l<0||oy*k+t>height||(oy+encounter.h)*k+t<0)continue;
+  for(const [x,y,r,a] of battleStars){g.fillStyle=rgb([222,215,239],a);g.fillRect(x+ox,y+oy,r,r);}
+ }
  tacticalDecoration(g,s,k);
- if(!s.lab){
+ drawFront(g,s,k,{width,height,l,t});
+ if(!s.lab&&!s.rules.skirmish){
  const {x,y}=s.rules.base,r=s.rules.radius;
  g.fillStyle='#a6628724';g.strokeStyle=s.signal==='Zone contestée'?'#f29c83':'#dc91c1';g.setLineDash([7,7]);
  g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.stroke();g.setLineDash([]);
  g.strokeStyle='#f9a7dc';g.lineWidth=3;g.beginPath();g.arc(x,y,r,-PI/2,-PI/2+TAU*s.hold/s.rules.hold);g.stroke();
  g.save();g.translate(x,y);g.rotate(PI/4);g.strokeRect(-12,-12,24,24);g.fillStyle='#ffd6ef';g.fillRect(-4,-4,8,8);g.restore();
- g.fillStyle='#f0bedc';g.textAlign='center';g.font='13px Consolas,monospace';g.fillText(s.rules.special?'ZONE D’OPÉRATION':'BALISE 01',x,y-30);
+ g.fillStyle='#f0bedc';g.textAlign='center';g.font='13px Consolas,monospace';g.fillText(s.rules.special?'ZONE D’OPÉRATION':(s.rules.base.label??'Balise 01').toUpperCase(),x,y-30);
  if(s.rules.kind==='intercept'){
   const exit=s.rules.exit;g.strokeStyle='#eeb58c99';g.beginPath();g.setLineDash([6,7]);g.moveTo(s.priority.x,s.priority.y);g.lineTo(exit.x,exit.y);g.stroke();g.setLineDash([]);g.fillStyle='#f0ba97';g.fillText('SORTIE DU CONVOI',exit.x,exit.y-13);
  }
@@ -3944,11 +4214,11 @@ function renderSortie(s){
   g.setLineDash([]);
  }
  for(const u of [...s.allies,...s.foes]){
-  if(!alive(u))continue;
+  if(!alive(u)||u.x*k+l< -95||u.x*k+l>width+95||u.y*k+t< -95||u.y*k+t>height+95)continue;
   if(s.selection.has(u)){
    drawUnitBrackets(g,u,22+(u.mk??1)*3,'#f5a4d6');
    if(statusActive(s,u,'speedUntil')||statusActive(s,u,'wardUntil')||u.jump){g.strokeStyle='#f4a4db70';g.beginPath();g.arc(u.x,u.y,33+(u.mk??1)*2,0,TAU);g.stroke();}
-   if(u.order){const order=u.order.target??u.order;g.strokeStyle=u.order.target?'#ffab8991':'#aeefd078';g.setLineDash([5,7]);g.beginPath();g.moveTo(u.x,u.y);g.lineTo(order.x,order.y);g.stroke();g.setLineDash([]);}
+   if(u.order){const order=u.order.target??u.order;g.strokeStyle=u.order.target?'#ffab8991':'#aeefd078';g.setLineDash([5,7]);g.beginPath();g.moveTo(u.x,u.y);for(const p of u.route?.points??[])g.lineTo(p.x,p.y);g.lineTo(order.x,order.y);g.stroke();g.setLineDash([]);}
   }
   g.save();g.translate(u.x,u.y);g.rotate(u.dir);if(u.objective==='base')g.scale(1.2,1.2);paintShip(g,{...u,boosted:statusActive(s,u,'speedUntil')},s.time);g.restore();
   if(u.objective||u.relay){drawUnitBrackets(g,u,u.objective==='base'?45:28,'#ffbd9b88');g.fillStyle='#ffc59a';g.font='13px Consolas,monospace';g.textAlign='center';g.fillText(u.name,u.x,u.y-39);}
@@ -4337,8 +4607,9 @@ function renderMarketOffers(state,slot){
  },sold(chosen)||state.credits<chosen.price);
  purchase.classList.add('primary-action');purchase.dataset.role='purchase';
  const weapon=economyNode('p','',tacticalWeapon(unit).name+' · '+unit.range+' de portée · '+unit.technology);
+ const specs=fleetStatGrid(unit);specs.classList.add('market-specs');
  if(!sold(chosen)&&state.credits<chosen.price)weapon.append(' · ',resourceCost({credits:chosen.price-state.credits},'Il manque'));
- readout.append(weapon,purchase);
+ readout.append(specs,weapon,purchase);
  display.append(shipStage(unit,unit.name,caption,'market-'+slot+'-'+chosen.id),readout);deck.replaceChildren(manifest,display);
 }
 function displayMarket(){
@@ -4956,8 +5227,13 @@ function renderBriefPlan(plan){
   briefMapShape(svg,'circle',{cx,cy,r,fill:'#170f19',stroke:color,...attributes});
  };
  for(let x=15;x<426;x+=20)for(let y=12;y<162;y+=20)briefMapShape(svg,'circle',{cx:x,cy:y,r:.63,fill:'#725368'});
+ for(const o of rules.rocks??[]){
+  const [cx,cy]=point(o);
+  briefMapShape(svg,'ellipse',{cx,cy,rx:o.r/rules.w*410,ry:o.r/rules.h*150,fill:'#463341',stroke:'#9a7281'});
+ }
+ for(const [i,p] of (rules.points??[]).entries())if(i>0)marker(p,5,'#c7a69d');
  if(!rules.special){
-  marker(rules.base,24,'#bf7caa',{'stroke-dasharray':'3 3',fill:'#291b29'});
+  marker(rules.base,rules.extended?12:24,'#bf7caa',{'stroke-dasharray':'3 3',fill:'#291b29'});
   marker(rules.base,4,'#ffe0f0');
  }
  if(priority){
@@ -4976,10 +5252,18 @@ function renderBriefPlan(plan){
   const item=economyNode('span','');item.append(economyNode('b','',symbol),meaning);return item;
  }));
  const lines=[];
- if(!rules.special)lines.push(fmt.format(rules.hold)+' s de contrôle cumulé'+(rules.waves.length?' · '+rules.waves.length+' vague'+(rules.waves.length===1?'':'s')+(rules.kind==='final'?' à repousser':''):''));
+ if(rules.extended){
+  const marks=foes.filter(u=>!u.relay&&u.mk).map(u=>u.mk);
+  const low=Math.min(...marks),high=Math.max(...marks);
+  lines.push(rules.terrainName+' · Obstacles et couloirs · O centrer l’objectif');
+  lines.push(rules.faction[0]+' · Menace '+plan.mission.level+'/6 · Châssis MK'+low+(low===high?'':' à MK'+high));
+ }
+ if(rules.points?.length)lines.push(rules.points.length+' balises à sécuriser dans l’ordre');
+ if(!rules.special)lines.push(fmt.format(rules.hold)+(rules.points?.length?' s de contrôle par balise':' s de contrôle cumulé')+(rules.waves.length?' · '+rules.waves.length+' vague'+(rules.waves.length===1?'':'s')+(rules.kind==='final'?' à repousser':''):''));
  if(rules.kind==='base')lines.push(foes.filter(u=>u.relay).length+' relais protègent le noyau');
- if(rules.kind==='target')lines.push('Priorité : '+priority.name);
- if(rules.kind==='intercept')lines.push('Sortie du convoi estimée dans '+Math.ceil(gapTo(priority,rules.exit)/priority.speed)+' s');
+ if(rules.skirmish)lines.push(foes.length+' vaisseaux · Neutraliser toute l’escadre');
+ else if(rules.kind==='target')lines.push('Priorité : '+priority.name);
+ if(rules.kind==='intercept')lines.push('Sortie du convoi estimée dans '+Math.ceil((priority.departure??0)+gapTo(priority,rules.exit)/priority.speed)+' s');
  lines.push('Temps limite : '+formatSortieTime(rules.limit));
  $('brief-intel').replaceChildren(...lines.map(line=>economyNode('li','',line)));
 }
@@ -5068,9 +5352,9 @@ function startSortie(test=false,mission=operationsById.get(anchor),lab=false,pro
  if(protocolOverride!==null)battle.protocol=protocolOverride;
  $('sortie-stats').hidden=$('sortie-debrief-note').hidden=$('sortie-conquests').hidden=$('sortie-hangar').hidden=true;
  if(lab)rebuildDrill(battle);
- $('sortie-sector').textContent=lab==='formation'?'REGISTRE DES CHÂSSIS':lab?'BANC DE TIR':'SECTEUR '+String(mission.sector).padStart(2,'0')+' / '+mission.level+'·6';
+ $('sortie-sector').textContent=lab==='formation'?'REGISTRE DES CHÂSSIS':lab?'BANC DE TIR':'SECTEUR '+String(mission.sector).padStart(2,'0')+' · MENACE '+mission.level+'/6';
  $('sortie-name').textContent=lab==='formation'?'Formation MK1–MK9':lab?'Banc de tir':mission.name;$('capture-bar').max=battle.rules.hold;
- $('sortie-relay').textContent=lab?'Verrouiller la cible':battle.rules.kind==='base'?'Relais / station':battle.rules.special?'Aller vers la cible':'Aller à la balise';
+ $('sortie-relay').textContent=lab?'Verrouiller la cible':battle.rules.kind==='base'?'Relais / station':battle.rules.skirmish?'Engager l’escadre':battle.rules.special?'Aller vers la cible':'Aller à la balise';
  $('sortie-test-label').hidden=!battle.test;sortiePage.hidden=false;$('sortie-end').hidden=true;
  document.querySelector('header').inert=true;
  for(const id of backgroundIds)$(id).inert=true;
@@ -5174,13 +5458,19 @@ function drawTacticalRadar(s,now){
  if(now-(s.radarAt??-100)<75)return;
  s.radarAt=now;
  const ctx=radar.getContext('2d'),w=radar.width,h=radar.height;
- const px=u=>u.x/encounter.w*w,py=u=>u.y/encounter.h*h;
+ const px=u=>u.x/s.rules.w*w,py=u=>u.y/s.rules.h*h;
  ctx.fillStyle='#140d18';ctx.fillRect(0,0,w,h);
  ctx.strokeStyle='#d8a0ad32';ctx.lineWidth=1;
  ctx.beginPath();
  for(let x=0;x<w;x+=w/6){ctx.moveTo(x,0);ctx.lineTo(x,h);}
  for(let y=0;y<h;y+=h/4){ctx.moveTo(0,y);ctx.lineTo(w,y);}
  ctx.stroke();
+ for(const o of s.rules.rocks??[]){
+  ctx.beginPath();ctx.fillStyle='#785a6b80';ctx.ellipse(px(o),py(o),o.r/s.rules.w*w,o.r/s.rules.h*h,0,0,TAU);ctx.fill();
+ }
+ for(const p of s.rules.points??[]){
+  ctx.fillStyle=p===s.rules.base?'#f7b7da':'#a78991';ctx.fillRect(px(p)-2,py(p)-2,4,4);
+ }
  const objective=s.priority??s.rules.base;
  ctx.save();ctx.translate(px(objective),py(objective));ctx.rotate(PI/4);ctx.strokeStyle='#ffb4df';ctx.lineWidth=2;
  ctx.strokeRect(-4,-4,8,8);ctx.restore();
@@ -5208,11 +5498,16 @@ $('radar-toggle').prepend(deckIcon('radar'));
 $('radar-focus').prepend(deckIcon('focus'));
 $('radar-toggle').onclick=()=>{radarOpen=radar.hidden;refreshRadarToggle();if(battle){battle.radarAt=-100;drawTacticalRadar(battle,performance.now());}};
 $('radar-focus').onclick=()=>{focusTacticalFleet();tac.focus({preventScroll:true});};
+$('radar-objective').onclick=()=>{
+ if(!playing())return;
+ const mark=battle.priority??battle.rules.base;
+ battle.x=mark.x;battle.y=mark.y;battle.radarAt=-100;tac.focus({preventScroll:true});
+};
 let radarPointer=null;
 function setRadarCenter(e){
  const rect=radar.getBoundingClientRect();
- battle.x=clamp((e.clientX-rect.left)/rect.width*encounter.w,0,encounter.w);
- battle.y=clamp((e.clientY-rect.top)/rect.height*encounter.h,0,encounter.h);battle.radarAt=-100;
+ battle.x=clamp((e.clientX-rect.left)/rect.width*battle.rules.w,0,battle.rules.w);
+ battle.y=clamp((e.clientY-rect.top)/rect.height*battle.rules.h,0,battle.rules.h);battle.radarAt=-100;
 }
 radar.addEventListener('pointerdown',e=>{
  if(e.button!==0||!playing()||radarPointer!==null)return;
@@ -5351,7 +5646,7 @@ function combatChecks(){
 $('debug-combat-check').onclick=combatChecks;
 $('debug-combat-lab').onclick=openCombatLab;
 
-$('sortie-relay').onclick=()=>{if(playing()){const target=battle.foes.find(u=>u.relay&&alive(u))??(battle.priority&&alive(battle.priority)?battle.priority:null);tacticalOrder(battle,target??battle.rules.base,target);tac.focus();}};
+$('sortie-relay').onclick=()=>{if(playing()){const target=battle.foes.find(u=>u.relay&&alive(u))??(battle.priority&&alive(battle.priority)?battle.priority:battle.rules.skirmish?nearest(battle.foes,battle.allies.find(alive)??battle.rules.base,Infinity):null);tacticalOrder(battle,target??battle.rules.base,target);tac.focus();}};
 $('sortie-all').onclick=()=>{if(playing()){battle.selection=new Set(battle.allies.filter(alive));tac.focus();}};
 function cursorPoint(e){const r=tac.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 function orderAt(p){const v=vista(battle),world=boardPoint(battle,p.x,p.y);tacticalOrder(battle,world,nearest(battle.foes,world,Math.max(28,13/v.k)));}
@@ -5374,12 +5669,12 @@ function tacticalTouchMove(e){
   const anchor=boardPoint(b,center.x,center.y);
   b.zoom=clamp(b.zoom*gapTo(p,other)/Math.max(14,gapTo(previous,other)),.8,3.5);
   const next=boardPoint(b,after.x,after.y);
-  b.x=clamp(b.x+anchor.x-next.x,0,encounter.w);b.y=clamp(b.y+anchor.y-next.y,0,encounter.h);
+  b.x=clamp(b.x+anchor.x-next.x,0,b.rules.w);b.y=clamp(b.y+anchor.y-next.y,0,b.rules.h);
   touch.moved=true;
  }else{
   if(!touch.moved&&gapTo(p,previous)<7)return;
   const {k}=vista(b);
-  b.x=clamp(b.x+(previous.x-p.x)/k,0,encounter.w);b.y=clamp(b.y+(previous.y-p.y)/k,0,encounter.h);
+  b.x=clamp(b.x+(previous.x-p.x)/k,0,b.rules.w);b.y=clamp(b.y+(previous.y-p.y)/k,0,b.rules.h);
   touch.moved=true;
  }
  touch.points.set(e.pointerId,p);
@@ -5411,7 +5706,7 @@ tac.onpointermove=e=>{
  if(b?.aiming){const p=cursorPoint(e);b.aimPoint=boardPoint(b,p.x,p.y);}
  if(!d||d.id!==e.pointerId)return;
  const p=cursorPoint(e);if(Math.hypot(p.x-d.x0,p.y-d.y0)>6)d.active=true;
- if(d.kind==='pan'){const {k}=vista(b);b.x=clamp(b.x+(d.x-p.x)/k,0,encounter.w);b.y=clamp(b.y+(d.y-p.y)/k,0,encounter.h);}
+ if(d.kind==='pan'){const {k}=vista(b);b.x=clamp(b.x+(d.x-p.x)/k,0,b.rules.w);b.y=clamp(b.y+(d.y-p.y)/k,0,b.rules.h);}
  d.x=p.x;d.y=p.y;
 };
 tac.onpointerup=e=>{
@@ -5439,13 +5734,14 @@ tac.addEventListener('wheel',e=>{
  if(!playing())return;e.preventDefault();
  const {x,y}=cursorPoint(e),a=boardPoint(battle,x,y);
  battle.zoom=clamp(battle.zoom*Math.exp(-clamp(e.deltaY,-180,180)*.002),.8,3.5);
- const b=boardPoint(battle,x,y);battle.x=clamp(battle.x+a.x-b.x,0,encounter.w);battle.y=clamp(battle.y+a.y-b.y,0,encounter.h);
+ const b=boardPoint(battle,x,y);battle.x=clamp(battle.x+a.x-b.x,0,battle.rules.w);battle.y=clamp(battle.y+a.y-b.y,0,battle.rules.h);
 },{passive:false});
 sortiePage.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(battle?.aiming){cancelProtocol(battle);renderTacticalHUD(battle);}else pauseSortie();}
   if(e.target===tac&&e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();chooseProtocol();}
  if(e.target===tac&&e.key.toLowerCase()==='a')$('sortie-all').click();
  if(e.target===tac&&e.key.toLowerCase()==='c')focusTacticalFleet();
+  if(e.target===tac&&e.key.toLowerCase()==='o')$('radar-objective').click();
 });
 addEventListener('resize',()=>{refreshRadarToggle();queueSortie();});
 
