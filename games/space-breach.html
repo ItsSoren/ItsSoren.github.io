@@ -685,6 +685,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 #cargo-reveal[data-phase=opening] .crate-body{filter:brightness(.93)}
 #cargo-reveal[data-phase=revealed] #cargo-cinema{min-height:clamp(145px,33vh,298px)}
 @media(max-width:480px){#cargo-reveal{padding-inline:12px}#supply-panel .market-dock-switch{justify-content:flex-start}#supply-panel .deck-tab{padding-inline:6px}}
+.tactical-notice{position:absolute;z-index:3;top:clamp(82px,16vh,180px);left:50%;transform:translateX(-50%);width:min(450px,calc(100% - 32px));pointer-events:none;padding:9px 16px;text-align:center;background:linear-gradient(90deg,transparent,#211322ed 25% 75%,transparent);border-top:1px solid #d59ab15c;border-bottom:1px solid #d59ab146;color:#f9e3ef}.tactical-notice strong,.tactical-notice span{display:block}.tactical-notice strong{font:650 clamp(14px,2.4vw,20px) var(--fil-sans);letter-spacing:.04em}.tactical-notice span{font:11px var(--fil-mono);color:#e2afc2}.tactical-notice[data-type=incoming],.tactical-notice[data-type=lost]{border-color:#e48c7892}.tactical-notice[data-type=relay]{border-color:#8fcca48f}.notice-in{animation:notice-arrival .24s ease-out}@keyframes notice-arrival{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.notice-in{animation:none}}
 </style>
 <header><div class="brand"><strong>NYMÉRA</strong><small aria-hidden="true">// &nbsp; LE FIL</small></div><div class="tools" id="atlas-header-tools"><div class="search"><input id="search" type="search" placeholder="Planète…" aria-label="Rechercher une planète" aria-controls="results" autocomplete="off"><div id="results" hidden></div></div><button id="sectors" aria-pressed="true">Secteurs</button><nav id="atlas-tools" aria-label="Navigation dans la galaxie"><button id="minus" aria-label="Dézoomer">−</button><output id="zoom">100 %</output><button id="plus" aria-label="Zoomer">+</button><button id="home" aria-label="Vue d’ensemble" title="Vue d’ensemble">⌂</button></nav></div></header>
 <div id="atlas"><canvas id="map" tabindex="0" aria-label="Carte galactique. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
@@ -799,9 +800,10 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <aside class="tactical-nav" aria-label="Navigation tactique"><div class="tactical-nav-actions"><button id="radar-focus" class="tactical-nav-btn" type="button" title="Recentrer sur la flotte (C)">Flotte</button><button id="radar-objective" class="tactical-nav-btn" type="button" title="Centrer sur l’objectif (O)">Objectif</button><button id="radar-toggle" class="tactical-nav-btn" type="button" aria-controls="tactical-radar" aria-expanded="false">Radar</button></div><canvas id="tactical-radar" width="300" height="176" role="img" aria-label="Radar tactique. Clique sur une zone pour y déplacer la caméra." hidden></canvas></aside>
 <div id="sortie-lab" hidden><label>Arme <select id="sortie-lab-weapon"></select></label><label>Protocole <select id="sortie-lab-protocol"></select></label><button id="sortie-lab-reset" type="button">Réarmer les cibles</button></div>
 <div class="sortie-controls">
- <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button></div></section>
+ <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button><button id="sortie-hold" type="button" hidden>Tenir la balise <kbd>H</kbd></button></div></section>
  <section class="tactical-protocol" aria-label="Compétence embarquée"><button id="sortie-protocol" type="button"><span id="protocol-mark"></span><strong id="protocol-name"></strong><span id="protocol-charge"></span><kbd>E</kbd></button><div id="protocol-hint"></div></section>
 </div>
+<aside id="tactical-notice" class="tactical-notice" role="status" hidden><strong></strong><span></span></aside>
 <div id="sortie-end" hidden><article role="dialog" aria-labelledby="sortie-title"><h2 id="sortie-title"></h2><p id="sortie-summary"></p><p id="sortie-loot" hidden></p><p id="sortie-debrief-note" hidden></p><dl id="sortie-stats" class="post-op-stats" hidden></dl><button id="sortie-conquests" hidden>Ouvrir Conquêtes</button><button id="sortie-hangar" hidden>Retour au Hangar</button><button id="sortie-resume">Reprendre</button><button id="sortie-retry">Rejouer</button><button id="sortie-back">Retour à la carte</button></article></div>
 </section>
 <span id="preview-flag" hidden>TEST · prévisualisation d’Aurore</span><nav id="station-dock" aria-label="Destinations">
@@ -3392,8 +3394,60 @@ function tacticalWeapon(u){return arsenal[u.weapon??(u.side?0:mkWeapons[(u.mk??1
 function wrapAngle(a){return Math.atan2(Math.sin(a),Math.cos(a));}
 function hullRadius(u){return u.objective==='base'?29:u.objective?19:10+(u.mk??1)*.95;}
 function statusActive(s,u,key){return (u[key]??0)>s.time;}
+
+const battleBriefs={
+ entry:['Approche du secteur','Flotte déployée'],
+ incoming:['Renforts détectés','Contact au bord est'],
+ relay:['Balise sécurisée','La prochaine balise est active'],
+ station:['Bouclier de la station hors service','Le noyau est à découvert'],
+ heavy:['Vaisseau lourd neutralisé',''],
+ lost:['Vaisseau allié perdu','']
+};
+function tacticalNotice(s,type,detail='',duration=3.6){
+ const [title,subtitle]=battleBriefs[type];
+ const event={title,subtitle:detail||subtitle,until:s.time+duration,type};
+ if(s.notice?.type===type&&s.notice.until>s.time){s.notice=event;return;}
+ if(s.notice?.until>s.time){
+  if(type==='incoming'||type==='relay'||type==='station')s.notice=event;
+  return;
+ }
+ s.notice=event;
+}
+function renderTacticalNotice(s){
+ const layer=$('tactical-notice'),event=s.notice?.until>s.time?s.notice:null;
+ layer.hidden=!event;
+ if(!event||s.displayedNotice===event)return;
+ s.displayedNotice=event;
+ layer.dataset.type=event.type;
+ layer.firstElementChild.textContent=event.title;
+ layer.lastElementChild.textContent=event.subtitle;
+ layer.classList.remove('notice-in');void layer.offsetWidth;layer.classList.add('notice-in');
+}
+function holdFormation(s){
+ if(!s.rules.extended||s.rules.special||s.result||s.paused)return false;
+ const fleet=battleSelection(s).sort((a,b)=>(b.mk??1)-(a.mk??1));
+ if(!fleet.length)return false;
+ const base=s.rules.base,threat=nearest(s.foes,base,Infinity);
+ const heading=threat?Math.atan2(threat.y-base.y,threat.x-base.x):0;
+ for(const [i,u] of fleet.entries()){
+  const row=Math.floor(i/4),group=Math.min(4,fleet.length-row*4);
+  const x=(fleet.length===1?0:34-row*45),y=(i%4-(group-1)/2)*43;
+  u.order=clearPoint(s.rules,{x:base.x+x*Math.cos(heading)-y*Math.sin(heading),
+   y:base.y+x*Math.sin(heading)+y*Math.cos(heading)},34);
+  u.route=null;u.guard=true;
+ }
+ s.ping={x:base.x,y:base.y,life:.65};
+ return true;
+}
+function capitalWreck(s,u){
+ const size=u.objective==='base'?2.9:1.55+(u.mk??1)*.18;
+ battleSpark(s,u.x,u.y,u.color,'rupture',size);
+ if(u.side)tacticalNotice(s,'heavy',u.name,2.4);
+}
+
+
 function battleSpark(s,x,y,color,kind='impact',size=1){
- const ttl=kind==='wreck'?1.05:kind==='ability'?1.2:.34;
+ const ttl=kind==='rupture'?1.8:kind==='wreck'?1.05:kind==='ability'?1.2:.34;
  const seed=(((x*39+y*713)|0)^Math.round(s.time*709))>>>0;
  s.effects.push({x,y,color,kind,size,seed,ttl,start:ttl});
  if(s.effects.length>110)s.effects.shift();
@@ -3405,12 +3459,20 @@ function applyHit(s,u,damage,weapon){
  const screened=u.objective==='base'&&s.foes.some(foe=>foe.relay&&alive(foe))?.66:0;
  let power=damage*(1-damp)*(1-ward)*(1-screened);
  const factor=weapon.shield??1;
- const shieldHit=Math.min(u.shield,power*factor);
+ const shieldBefore=u.shield,shieldHit=Math.min(u.shield,power*factor);
  u.shield-=shieldHit;power-=shieldHit/factor;
  u.hp=Math.max(0,u.hp-power);u.hitAt=s.time;
  if(weapon.burn)u.burn={until:s.time+weapon.burn,dps:Math.max(u.burn?.dps??0,damage*.23),color:weapon.color};
- if(!alive(u))s.selection.delete(u);
- battleSpark(s,u.x,u.y,weapon.color,alive(u)?'impact':'wreck',hullRadius(u)/12);
+ if(!alive(u)){
+  s.selection.delete(u);
+  if(s.rules.extended&&((u.mk??1)>=5||u.objective==='base'))capitalWreck(s,u);
+  else battleSpark(s,u.x,u.y,weapon.color,'wreck',hullRadius(u)/12);
+  if(s.rules.extended&&u.relay&&!s.foes.some(foe=>foe.relay&&alive(foe)))tacticalNotice(s,'station');
+  if(s.rules.extended&&!u.side)tacticalNotice(s,'lost',u.name,2.4);
+ }else{
+  battleSpark(s,u.x,u.y,weapon.color,'impact',hullRadius(u)/12);
+  if(s.rules.extended&&shieldBefore>0&&u.shield===0)battleSpark(s,u.x,u.y,'#b8dbff','ability',hullRadius(u)/14);
+ }
 }
 function emitBolt(s,u,target,heading,weapon,damage){
  const muzzle=18+(u.mk??1)*1.3;
@@ -3698,7 +3760,7 @@ function frontObjective(s,dt){
   s.signal=contested?'Zone contestée':entered?'Balise en cours de sécurisation':'Rejoindre '+(base.label??'la balise');
   if(kind==='capture'&&s.hold>=hold){
    if(s.pointIndex===r.points.length-1)s.result='win';
-   else{r.base=r.points[++s.pointIndex];s.hold=0;s.signal='Relais sécurisé · Rejoindre '+r.base.label;}
+   else{r.base=r.points[++s.pointIndex];s.hold=0;s.signal='Relais sécurisé · Rejoindre '+r.base.label;tacticalNotice(s,'relay',r.base.label+' · '+(s.pointIndex+1)+' / '+r.points.length);}
   }else if(kind==='capture'){
    s.signal=(s.pointIndex+1)+' / '+r.points.length+' · '+s.signal;
   }else{
@@ -3708,6 +3770,7 @@ function frontObjective(s,dt){
     const level=s.mission.level;
     const marks=level>=8?[level-4,level-3,level-2]:level>=5?[level-3,level-2]:[1,Math.max(1,level-1)];
     deployFleet(s,marks,s.waves);
+    tacticalNotice(s,'incoming','Vague '+s.waves+' / '+r.waves.length+' · approche est',5);
    }
    const remaining=s.foes.filter(u=>u.wave&&alive(u)).length;
    if(s.hold>=hold&&remaining)s.signal='Zone tenue · '+remaining+' renforts à repousser';
@@ -3726,6 +3789,7 @@ function frontBattle(ids,mission,progress,initial){
  initial.rules=rules;initial.foes=[];initial.priority=null;initial.pointIndex=0;
  initial.x=entry.x+235;initial.y=entry.y;initial.zoom=1.16;
  initial.signal='Consulter le radar et engager la flotte';
+ tacticalNotice(initial,'entry',rules.terrainName+' · '+rules.faction[0],3.1);
  initial.allies.forEach((u,i)=>{u.x=entry.x-Math.floor(i/5)*65;u.y=entry.y+(i%5-(Math.min(initial.allies.length,5)-1)/2)*70;});
  deployFleet(initial,patrolsByLevel[level-1]);
  if(rules.skirmish)initial.enemyTotal=initial.foes.length;
@@ -3844,7 +3908,7 @@ function nearest(units,p,max){
 function tacticalOrder(s,p,target=null){
  s.allies.filter(u=>s.selection.has(u)&&alive(u)).forEach((u,i,group)=>{
   const destination={x:clamp(p.x+(i%5-(Math.min(group.length,5)-1)/2)*35,35,s.rules.w-35),y:clamp(p.y+Math.floor(i/5)*33,35,s.rules.h-35)};
-   u.route=null;u.order=target?{target}:clearPoint(s.rules,destination,34);
+   u.guard=false;u.route=null;u.order=target?{target}:clearPoint(s.rules,destination,34);
  });
  if(s.selection.size)s.ping={x:p.x,y:p.y,life:.65,target};
 }
@@ -3999,6 +4063,7 @@ function drawBolt(g,b){
  g.restore();
 }
 function drawBattleEffect(g,e){
+ if(e.kind==='rupture'){drawRupture(g,e);return;}
  const fade=e.ttl/e.start,t=1-fade,r=rand(e.seed);
  g.save();g.globalAlpha=fade;g.strokeStyle=e.color;g.fillStyle=e.color;
  const radius=(e.kind==='wreck'?52:e.kind==='ability'?31:16)*e.size;
@@ -4018,6 +4083,79 @@ function drawBattleEffect(g,e){
  }
  g.restore();
 }
+
+const tacticalSkies=new Map();
+const skyPalettes=[
+ ['#dcb594','#8d605d','#352936'],['#bcbcef','#685f96','#211e37'],['#a2d4d7','#3a647a','#233245']
+];
+function tacticalPlanet(sector){
+ if(tacticalSkies.has(sector))return tacticalSkies.get(sector);
+ const planet=document.createElement('canvas'),size=620,mid=310,radius=299;
+ planet.width=planet.height=size;
+ const g=planet.getContext('2d'),rng=rand(1597+sector*721),colors=skyPalettes[sector%3];
+ const tint=g.createRadialGradient(205,174,12,322,315,373);
+ tint.addColorStop(0,colors[0]);tint.addColorStop(.58,colors[1]);tint.addColorStop(1,colors[2]);
+ g.beginPath();g.arc(mid,mid,radius,0,TAU);g.fillStyle=tint;g.fill();
+ g.save();g.clip();g.translate(mid,mid);g.rotate(-.43);
+ for(let row=-330;row<331;row++){
+  const band=.11+.06*Math.sin(row*.044)+.035*Math.sin(row*.145)+rng()*.026;
+  g.fillStyle=row%9===1?'rgba(234,216,231,.12)':'rgba(24,18,34,'+band+')';
+  g.fillRect(-430,row,860,1.8);
+ }
+ if(clouds?.width){
+  g.globalCompositeOperation='screen';g.globalAlpha=.22;
+  g.drawImage(clouds,-410,-385,820,770);
+ }
+ g.restore();
+ const shadow=g.createLinearGradient(98,71,545,527);
+ shadow.addColorStop(0,'#1b142000');shadow.addColorStop(.34,'#130e1805');shadow.addColorStop(.69,'#0b0810b8');shadow.addColorStop(1,'#08070bf8');
+ g.fillStyle=shadow;g.beginPath();g.arc(mid,mid,radius,0,TAU);g.fill();
+ g.beginPath();g.arc(mid,mid,radius-.6,Math.PI*.79,Math.PI*1.72);g.strokeStyle=colors[0]+'91';g.lineWidth=2;g.stroke();
+ if(tacticalSkies.size>=8)tacticalSkies.delete(tacticalSkies.keys().next().value);
+ tacticalSkies.set(sector,planet);return planet;
+}
+const farStars=(()=>{
+ const r=rand(461983);
+ return Array.from({length:145},()=>[r(),r(),.4+r()*1.25,.18+r()*.49]);
+})();
+function cinematicSky(g,s,w,h){
+ if(!s.rules.extended)return;
+ const x=s.x/s.rules.w,y=s.y/s.rules.h;
+ g.save();
+ for(const [a,b,size,alpha] of farStars){
+  const px=((a-x*.13+1)%1)*w,py=((b-y*.09+1)%1)*h;
+  g.fillStyle='rgba(232,222,247,'+alpha+')';g.fillRect(px,py,size,size);
+ }
+ const diameter=Math.min(w*.63,h*1.12);
+ const px=w*(.98-x*.22)-diameter*.50,py=h*(.25-y*.15)-diameter*.73;
+ g.globalAlpha=.43;g.drawImage(tacticalPlanet(s.mission.sector),px,py,diameter,diameter);
+ const vignette=g.createRadialGradient(w*.52,h*.5,h*.22,w*.52,h*.5,Math.max(w,h)*.70);
+ vignette.addColorStop(0,'#08070b00');vignette.addColorStop(1,'#08070b99');
+ g.globalAlpha=1;g.fillStyle=vignette;g.fillRect(0,0,w,h);g.restore();
+}
+function drawRupture(g,e){
+ const t=1-e.ttl/e.start,r=rand(e.seed),radius=e.size*(15+64*t),fade=(1-t)**1.35;
+ g.save();
+ g.globalCompositeOperation='screen';g.globalAlpha=fade*(reduced?.68:1);
+ const fire=g.createRadialGradient(e.x,e.y,0,e.x,e.y,radius*.92);
+ fire.addColorStop(0,t<.25?'#fff5dc':'#ffd098');
+ fire.addColorStop(.14,'#ffc386bf');fire.addColorStop(.42,e.color+'58');fire.addColorStop(1,e.color+'00');
+ g.fillStyle=fire;g.fillRect(e.x-radius,e.y-radius,radius*2,radius*2);
+ for(let i=0;i<2;i++){
+  const p=t-i*.13;if(p<=0)continue;
+  g.beginPath();g.arc(e.x,e.y,e.size*(8+73*p),0,TAU);
+  g.lineWidth=i?1:1.75;g.strokeStyle=i?e.color+'7c':'#f9d4afa8';g.stroke();
+ }
+ g.globalCompositeOperation='source-over';g.strokeStyle='#ffcb9e';g.lineWidth=1.1;
+ for(let i=0;i<27;i++){
+  const angle=r()*TAU,d=radius*(.37+r()*.71),x=e.x+Math.cos(angle)*d,y=e.y+Math.sin(angle)*d;
+  const length=(2+r()*13)*(1-t);
+  g.beginPath();g.moveTo(x,y);g.lineTo(x-Math.cos(angle)*length,y-Math.sin(angle)*length);g.stroke();
+ }
+ g.restore();
+}
+
+
 function battleBackdrop(g,s,width,height){
  const theme=s.mission.sector%3;
  const ox=width*(.64+theme*.08)-(s.x-920)*.13,oy=height*(.22+theme*.07)-(s.y-540)*.13;
@@ -4264,7 +4402,7 @@ function renderSortie(s){
  const g=tc,{width,height,k,l,t}=vista(s),d=clamp(devicePixelRatio||1,1,2);
  if(tac.width!==Math.round(width*d)||tac.height!==Math.round(height*d)){tac.width=Math.round(width*d);tac.height=Math.round(height*d);}
  g.setTransform(d,0,0,d,0,0);
- battleBackdrop(g,s,width,height);g.translate(l,t);g.scale(k,k);
+ battleBackdrop(g,s,width,height);cinematicSky(g,s,width,height);g.translate(l,t);g.scale(k,k);
  const xLayers=Math.ceil(s.rules.w/encounter.w),yLayers=Math.ceil(s.rules.h/encounter.h);
  for(let ix=0;ix<xLayers;ix++)for(let iy=0;iy<yLayers;iy++){
   const ox=ix*encounter.w,oy=iy*encounter.h;
@@ -4292,7 +4430,7 @@ function renderSortie(s){
  for(const u of [...s.allies,...s.foes]){
   if(!alive(u)||u.x*k+l< -95||u.x*k+l>width+95||u.y*k+t< -95||u.y*k+t>height+95)continue;
   if(s.selection.has(u)){
-   drawUnitBrackets(g,u,22+(u.mk??1)*3,'#f5a4d6');
+   drawUnitBrackets(g,u,22+(u.mk??1)*3,u.guard?'#a1e2bb':'#f5a4d6');
    if(statusActive(s,u,'speedUntil')||statusActive(s,u,'wardUntil')||u.jump){g.strokeStyle='#f4a4db70';g.beginPath();g.arc(u.x,u.y,33+(u.mk??1)*2,0,TAU);g.stroke();}
    if(u.order){const order=u.order.target??u.order;g.strokeStyle=u.order.target?'#ffab8991':'#aeefd078';g.setLineDash([5,7]);g.beginPath();g.moveTo(u.x,u.y);for(const p of u.route?.points??[])g.lineTo(p.x,p.y);g.lineTo(order.x,order.y);g.stroke();g.setLineDash([]);}
   }
@@ -5464,6 +5602,7 @@ function renderBriefPlan(plan){
   lines.push(rules.faction[0]+' · Menace '+plan.mission.level+'/6 · Châssis MK'+low+(low===high?'':' à MK'+high));
  }
  if(rules.points?.length)lines.push(rules.points.length+' balises à sécuriser dans l’ordre');
+ if(rules.extended&&!rules.special)lines.push('H · déployer la sélection autour de la balise, coques lourdes face à l’ennemi');
  if(!rules.special)lines.push(fmt.format(rules.hold)+(rules.points?.length?' s de contrôle par balise':' s de contrôle cumulé')+(rules.waves.length?' · '+rules.waves.length+' vague'+(rules.waves.length===1?'':'s')+(rules.kind==='final'?' à repousser':''):''));
  if(rules.kind==='base')lines.push(foes.filter(u=>u.relay).length+' relais protègent le noyau');
  if(rules.skirmish)lines.push(foes.length+' vaisseaux · Neutraliser toute l’escadre');
@@ -5570,7 +5709,7 @@ function tickSortie(now){
  frameQueued=false;
  const b=battle;if(!b||debugDialog.open)return;
  const dt=clamp((now-(b.last??now))/1000,0,.05);b.last=now;
- updateSortie(b,dt);renderSortie(b);drawTacticalRadar(b,now);
+ updateSortie(b,dt);renderSortie(b);drawTacticalRadar(b,now);renderTacticalNotice(b);
  const remaining=Math.max(0,Math.ceil(b.rules.limit-b.time));
  $('sortie-time').value=b.lab?'∞':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
  $('capture-bar').hidden=b.lab;$('capture-bar').value=b.hold;
@@ -5745,6 +5884,8 @@ function renderTacticalHUD(s){
   });
   hud.replaceChildren(...chips);
  }
+ $('sortie-hold').hidden=s.lab||!s.rules.extended||s.rules.special;
+ $('sortie-hold').disabled=!selected.length||s.paused||!!s.result;
  const gear=selected.length===1?tacticalWeapon(selected[0]).name:selected.length+' / '+aliveAll.length+' sélectionnés';
  $('sortie-count').textContent=gear;
  if(s.lab){
@@ -5852,6 +5993,7 @@ $('debug-combat-check').onclick=combatChecks;
 $('debug-combat-lab').onclick=openCombatLab;
 
 $('sortie-relay').onclick=()=>{if(playing()){const target=battle.foes.find(u=>u.relay&&alive(u))??(battle.priority&&alive(battle.priority)?battle.priority:battle.rules.skirmish?nearest(battle.foes,battle.allies.find(alive)??battle.rules.base,Infinity):null);tacticalOrder(battle,target??battle.rules.base,target);tac.focus();}};
+$('sortie-hold').onclick=()=>{if(playing()&&holdFormation(battle))tac.focus();};
 $('sortie-all').onclick=()=>{if(playing()){battle.selection=new Set(battle.allies.filter(alive));tac.focus();}};
 function cursorPoint(e){const r=tac.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 function orderAt(p){const v=vista(battle),world=boardPoint(battle,p.x,p.y);tacticalOrder(battle,world,nearest(battle.foes,world,Math.max(28,13/v.k)));}
@@ -5947,6 +6089,7 @@ sortiePage.addEventListener('keydown',e=>{
  if(e.target===tac&&e.key.toLowerCase()==='a')$('sortie-all').click();
  if(e.target===tac&&e.key.toLowerCase()==='c')focusTacticalFleet();
   if(e.target===tac&&e.key.toLowerCase()==='o')$('radar-objective').click();
+  if(e.target===tac&&e.key.toLowerCase()==='h'&&!e.repeat)$('sortie-hold').click();
 });
 addEventListener('resize',()=>{refreshRadarToggle();queueSortie();});
 
