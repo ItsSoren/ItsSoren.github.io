@@ -241,6 +241,12 @@ header{min-height:74px;padding:12px calc(var(--fil-edge) + 10px);border:0;gap:12
 .ship-level{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
 .ship-level progress,#rank-meter{accent-color:var(--station-accent);width:min(180px,100%);height:6px}
 #fleet-detail .economy-actions{margin:7px 0}
+#economy-auction{max-width:680px;margin:6px 0 12px;padding:12px 14px;background:#281621;border:1px solid #985c75}
+.auction-head{display:flex;justify-content:space-between;gap:12px;color:#ffd2e6}
+.auction-price{font-weight:700;color:#fff0dd}.auction-estimate,.auction-bids,.salvage-note{font-size:12px;color:#ddb6c5}
+.auction-bids{padding-left:17px;margin:8px 0}.auction-bids li{padding-block:2px}
+.salvage-note{width:100%;margin:2px 0}.salvage-dialog{max-width:min(460px,calc(100% - 24px));background:#22151f;color:#f6dbe9;border:1px solid #a56c83;border-radius:4px;padding:20px}
+.salvage-dialog::backdrop{background:#0d0911c9}.salvage-dialog .economy-actions{display:flex;gap:6px;flex-wrap:wrap}
 .ship-service{padding-top:9px;border-top:1px solid #a16b7257;margin-top:10px;display:flex;gap:5px;flex-wrap:wrap}
 #fleet-ability .economy-heading,#mod-ship .economy-heading{margin-bottom:6px}
 #market-offers{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -716,7 +722,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
  <canvas id="station-sky" aria-hidden="true"></canvas>
  <div class="station-content">
   <div class="station-header"><div><p id="station-context"></p><h1 id="station-title"></h1></div><div id="station-wallet" aria-label="Ressources" hidden></div></div>
-  <div id="economy-banner" hidden><p id="economy-notice" role="status"></p><p id="economy-auction" aria-live="off" hidden></p></div>
+  <div id="economy-banner" hidden><p id="economy-notice" role="status"></p><section id="economy-auction" aria-label="Enchère en cours" hidden></section></div>
   <section id="conquests" hidden>
    <p id="campaign-preview" hidden>Prévisualisation Aurore · progression réelle inchangée</p>
    <div id="conquest-overview">
@@ -2980,7 +2986,11 @@ function readEconomy(raw){
  e.passives=e.passives.map((_,i)=>Math.min(passivePrices.length,count(saved.passives?.[i])));
  if(Number.isSafeInteger(saved.market?.slot)&&Array.isArray(saved.market.bought))e.market={slot:saved.market.slot,bought:saved.market.bought.filter(id=>typeof id==='string')};
  const lot=saved.auction;
- if(lot&&['ship','cosmetic'].includes(lot.kind)&&typeof lot.id==='string'&&count(lot.start)&&count(lot.end)>lot.start&&lot.end-lot.start<=15000&&count(lot.ask)&&Array.isArray(lot.bids)&&lot.bids.length&&lot.bids.length<=10&&lot.bids.every(b=>count(b?.price)>0&&count(b.at)>lot.start&&b.at<=lot.end))e.auction=lot;
+ if(lot&&['ship','cosmetic'].includes(lot.kind)&&typeof lot.id==='string'&&count(lot.start)&&count(lot.end)>lot.start&&lot.end-lot.start<=15000&&count(lot.ask)&&Array.isArray(lot.bids)&&lot.bids.length&&lot.bids.length<=10&&lot.bids.every(b=>count(b?.price)>0&&count(b.at)>lot.start&&b.at<=lot.end)){
+  const {counter,...rest}=lot;
+  e.auction=rest;
+  if(counter&&count(counter.at)>lot.start&&counter.at<=lot.end+1500&&count(counter.price)>0&&typeof counter.accepted==='boolean'&&typeof counter.buyer==='string')e.auction.counter=counter;
+ }
  return e;
 }
 function ownedShip(state,id){return state.economy.ships.find(s=>s.id===id);}
@@ -3059,13 +3069,23 @@ function removeShip(state,s){
  state.fleet=state.fleet.filter(id=>id!==s.id);
  if(!state.fleet.length)state.fleet=[state.economy.ships.find(ship=>!shipLocked(state,ship.id)).id];
 }
+
+function canDismantle(state,s){
+ return ownedShip(state,s.id)===s&&state.economy.ships.length>1&&!state.fleet.includes(s.id)&&!shipLocked(state,s.id);
+}
+function salvageAlloy(s){
+ return 180+s.mk*95+(s.tier-1)*150+Math.floor(s.spent*.035);
+}
 function dismantleShip(state,s,rng=Math.random){
- const data=state.economy.rawData;
- if(state.economy.ships.length<=10||shipLocked(state,s.id))return 0;
- const reward=1+Math.floor(rng()*20);
- removeShip(state,s);data[s.mk-1]+=reward;
+ if(!canDismantle(state,s))return 0;
+ const reward=1+Math.min(19,Math.floor(rng()*20));
+ removeShip(state,s);
+ state.economy.rawData[s.mk-1]+=reward;
+ state.alloy+=salvageAlloy(s);
  return reward;
 }
+
+
 function fitCosmetic(state,s,c){
  if(shipLocked(state,s.id))return false;
  if(s.fitted[c.kind]===c.id){delete s.fitted[c.kind];return true;}
@@ -3241,26 +3261,38 @@ function canAuction(state,kind,id){
  const c=cosmetics.find(c=>c.id===id);
  return kind==='cosmetic'&&!!c&&cosmeticFree(state,c)>0;
 }
+
+const auctionBuyers=['Chantier de Sillage','Atelier Janus','Comptoir du Cadran','Courtiers de Nacre','Émissaire d’Orion'];
 function startAuction(state,kind,id,now=Date.now(),rng=Math.random){
  if(!canAuction(state,kind,id))return false;
  const s=kind==='ship'?ownedShip(state,id):cosmetics.find(c=>c.id===id);
  const name=kind==='ship'?fleetShipStats(s,state).name:s.name;
  const estimate=kind==='ship'?shipEstimate(s):s.price;
  const ask=Math.round(estimate*.60),end=now+10000+Math.floor(rng()*5001),bids=[];
- let price=ask,prob=1,at=now+850;
- // Buyers and timings are fixed at listing so a reload cannot reroll the sale.
- while(at<end-300&&bids.length<10&&(!bids.length||rng()<prob)){
+ const rounds=3+Math.floor(rng()*4),offset=Math.floor(rng()*auctionBuyers.length);
+ let price=ask;
+ for(let i=0;i<rounds;i++){
+  const at=Math.round(now+700+i*(end-now-2350)/rounds+rng()*350);
   price=Math.round(price*(1.07+rng()*.07));
-  bids.push({price,at,buyer:'Relais '+(10+Math.floor(rng()*90))});
-  at+=950+Math.floor(rng()*1150);prob*=.90;
+  bids.push({price,at,buyer:auctionBuyers[(i+offset)%auctionBuyers.length]});
  }
  state.economy.auction={kind,id,name,start:now,end,estimate,ask,bids};
  return true;
 }
-function settleAuction(state,now=Date.now()){
+function currentBid(lot,now){return lot.bids.findLast(b=>b.at<=now)??null;}
+function counterAuction(state,now=Date.now(),rng){
  const lot=state.economy.auction;
- if(!lot||now<lot.end)return null;
- const s=ownedShip(state,lot.id),price=lot.bids.at(-1).price;
+ if(!lot||lot.counter||now>=lot.end)return false;
+ const bid=currentBid(lot,now);
+ if(!bid)return false;
+ const price=Math.round(bid.price*1.12);
+ const chance=clamp(.65-(price/lot.estimate-.9)*.58,.22,.78);
+ const roll=rng?.()??rand(hullRegistry.seedFor(lot.id+':'+lot.start+':'+bid.at))();
+ lot.counter={at:now+1450,price,buyer:bid.buyer,accepted:roll<chance};
+ return true;
+}
+function completeAuction(state,lot,bid){
+ const s=ownedShip(state,lot.id);
  state.economy.auction=null;
  if(lot.kind==='ship'){
   if(!s||state.economy.ships.length<=1)return null;
@@ -3269,9 +3301,28 @@ function settleAuction(state,now=Date.now()){
   if(!state.economy.cosmetics[lot.id])return null;
   state.economy.cosmetics[lot.id]--;
  }
- state.credits+=price;
- return {...lot,price};
+ state.credits+=bid.price;
+ return {...lot,price:bid.price,buyer:bid.buyer};
 }
+function acceptAuction(state,now=Date.now()){
+ const lot=state.economy.auction;
+ if(!lot||lot.counter||now>=lot.end)return null;
+ const bid=currentBid(lot,now);
+ return bid?completeAuction(state,lot,bid):null;
+}
+function settleAuction(state,now=Date.now()){
+ const lot=state.economy.auction;
+ if(!lot)return null;
+ if(lot.counter){
+  if(now<lot.counter.at)return null;
+  if(lot.counter.accepted)return completeAuction(state,lot,lot.counter);
+  state.economy.auction=null;
+  return {...lot,rejected:true};
+ }
+ return now>=lot.end?completeAuction(state,lot,lot.bids.at(-1)):null;
+}
+
+
 function unlockResearch(state,b,index){
  const node=researchBranches[b]?.nodes[index],e=state.economy;
  if(!node||e.tech[b].includes(index)||(node[1]>=0&&!e.tech[b].includes(node[1])))return false;
@@ -4390,6 +4441,25 @@ function displayFleet(){
  displayShipDetail(active);
  $('fleet-back').hidden=!backToBrief;
 }
+function confirmSalvage(state,ship,stats){
+ if(!canDismantle(state,ship))return;
+ const dialog=document.createElement('dialog');
+ dialog.className='salvage-dialog';
+ const title=economyNode('h2','','Recycler '+stats.name+' ?');
+ title.id='salvage-title';dialog.setAttribute('aria-labelledby',title.id);
+ const detail=economyNode('p','','La coque sera démontée. Ses cosmétiques retourneront dans ta réserve.');
+ const value=economyNode('p','','Gain : '+fmt.format(salvageAlloy(ship))+' alliage et 1 à 20 % de données MK'+ship.mk+'.');
+ const cancel=economyButton('Annuler',()=>dialog.close());
+ const confirm=economyButton('Confirmer le recyclage',()=>{
+  const alloy=salvageAlloy(ship),data=dismantleShip(state,ship);
+  dialog.close();
+  if(data)economyUpdate(()=>resourceCost({alloy},'Coque recyclée · +'+data+' % de données MK'+ship.mk+' ·','',true));
+ });
+ const buttons=economyNode('div','economy-actions');buttons.append(cancel,confirm);
+ dialog.append(title,detail,value,buttons);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);dialog.showModal();cancel.focus();
+}
 function displayShipDetail(s){
  const state=fleetState,stats=fleetShipStats(s,state),detail=$('fleet-detail'),e=state.economy;
  const limit=s.tier*100,locked=shipLocked(state,s.id);
@@ -4406,16 +4476,16 @@ function displayShipDetail(s){
  const tier=s.tier<s.mk?economyButton('Passer T'+(s.tier+1)+' · '+tierPrice(s)+' % de données MK'+s.mk,
   ()=>{if(promoteShip(state,s))economyUpdate(stats.name+' passe T'+s.tier+'. Plafond relevé à '+(s.tier*100)+'.');},
   locked||s.level<limit||e.rawData[s.mk-1]<tierPrice(s),'Disponible au niveau '+limit):economyNode('p','','Tier maximal pour ce MK.');
- const scrap=economyButton('Démanteler',()=>{
-  if(!confirm('Démanteler '+stats.name+' contre 1 à 20 % de données MK'+s.mk+' ?'))return;
-  const data=dismantleShip(state,s);if(data)economyUpdate('+'+data+' % de données MK'+s.mk+'.');
- },locked||e.ships.length<=10,'Disponible avec plus de dix vaisseaux.');
+ const salvageAllowed=canDismantle(state,s);
+ const scrap=economyButton('Recycler',()=>confirmSalvage(state,s,stats),!salvageAllowed);
+ const scrapNote=economyNode('p','salvage-note',locked?'Coque en vente.':state.fleet.includes(s.id)?
+  'Débarque ce vaisseau pour le recycler.':'Recyclage : '+fmt.format(salvageAlloy(s))+' alliage et 1 à 20 % de données MK'+s.mk+'.');
  const sale=economyButton(resourceCost({credits:Math.round(shipEstimate(s)*.6)},'Mettre aux enchères ·'),
   ()=>beginSale('ship',s.id),!canAuction(state,'ship',s.id));
  const level=economyNode('div','ship-level'),progress=economyNode('progress','');
  progress.max=limit;progress.value=s.level;progress.setAttribute('aria-label','Niveau de vaisseau');
  level.append(economyNode('p','','Niveau '+s.level+' / '+limit+' · Données MK'+s.mk+' : '+fmt.format(e.rawData[s.mk-1])+' %'),progress);
- const service=economyNode('div','ship-service');service.append(scrap,sale);
+ const service=economyNode('div','ship-service');service.append(scrap,sale,scrapNote);
  const specs=economyNode('div','hangar-specs'),performance=economyNode('div',''),actions=economyNode('div','ship-actions');
  performance.append(fleetStatGrid(stats),economyNode('p','',tacticalWeapon(stats).name+' · '+weaponReadout(stats)),economyNode('p','','Coque '+hullRegistry.model(stats).name+' · '+stats.technology),level);
  actions.append(counts,buy,tier,service);specs.append(performance,actions);
@@ -5234,24 +5304,52 @@ function beginSale(kind,id){
  }
  economyUpdate('Enchère ouverte.');
 }
+
+function auctionResult(sale){
+ if(!sale)return;
+ if(sale.rejected)economyUpdate('Contre-offre refusée · '+sale.name+' reste dans ton inventaire.');
+ else economyUpdate(()=>resourceCost({credits:sale.price},sale.name+' vendu à '+sale.buyer+' ·','',true));
+}
 function renderAuction(now=Date.now()){
  const lot=fleetState.economy.auction,box=$('economy-auction');
- box.hidden=!lot;if(!lot)return;
- const bids=lot.bids.filter(b=>b.at<=now),bid=bids.at(-1);
- const seconds=Math.max(0,Math.ceil((lot.end-now)/1000)),price=bid?.price??lot.ask;
- const key=lot.start+'-'+price+'-'+seconds;
- if(box.dataset.offer!==key){
-  box.dataset.offer=key;
-  box.replaceChildren(resourceCost({credits:price},lot.name+' ·','· '+(bid?bid.buyer:'Mise à prix')+' · '+bids.length+' mise(s) · '+seconds+' s'));
+ box.hidden=!lot;if(!lot){box.dataset.offer='';return;}
+ const bids=lot.bids.filter(b=>b.at<=now&&!lot.counter),bid=bids.at(-1);
+ const end=lot.counter?.at??lot.end,remaining=Math.max(0,Math.ceil((end-now)/1000));
+ const key=lot.start+'-'+bids.length+'-'+remaining+'-'+(lot.counter?.price??0);
+ if(box.dataset.offer===key)return;
+ box.dataset.offer=key;
+ const focus=document.activeElement?.dataset.auctionAction;
+ const heading=economyNode('div','auction-head');
+ heading.append(economyNode('strong','',lot.name),economyNode('span','',remaining+' s'));
+ const price=economyNode('p','auction-price');
+ price.append(resourceCost({credits:lot.counter?.price??bid?.price??lot.ask},lot.counter?'Contre-offre ·':bid?'Offre actuelle ·':'Mise à prix ·'));
+ const estimate=economyNode('p','auction-estimate');
+ estimate.append(resourceCost({credits:lot.estimate},'Estimation ·'));
+ const feed=economyNode('ol','auction-bids');
+ for(const item of bids.slice(-3).reverse()){
+  const row=economyNode('li','');row.append(resourceCost({credits:item.price},item.buyer+' ·'));feed.append(row);
  }
+ const status=economyNode('p','auction-estimate',lot.counter?'Le courtier examine ta contre-offre. S’il refuse, tu gardes ton lot.':
+  'La meilleure offre l’emporte à la fin. Tu peux accepter maintenant ou demander 12 % de plus, avec un risque de refus.');
+ const actions=economyNode('div','economy-actions');
+ const take=economyButton('Accepter l’offre',()=>auctionResult(acceptAuction(fleetState)),!bid||!!lot.counter);
+ const ask=economyButton('Contre-proposer +12 %',()=>{
+  if(counterAuction(fleetState)){retainFleet();renderAuction();}
+ },!bid||!!lot.counter);
+ take.dataset.auctionAction='accept';ask.dataset.auctionAction='counter';
+ actions.append(take,ask);
+ box.replaceChildren(heading,price,estimate,feed,status,actions);
+ if(focus)box.querySelector('[data-auction-action="'+focus+'"]')?.focus({preventScroll:true});
 }
+
+
 function refreshMarketClock(){
  const remain=3600-Math.floor(Date.now()/1000)%3600;
  $('market-clock').textContent='Renouvellement dans '+Math.floor(remain/60)+' min '+String(remain%60).padStart(2,'0')+' s';
 }
 function economyTick(){
  const sale=settleAuction(fleetState);
- if(sale)economyUpdate(()=>resourceCost({credits:sale.price},sale.name+' vendu ·','',true));
+ if(sale)auctionResult(sale);
  if(economyPreview){
   const liveSale=settleAuction(economyPreview);
   if(liveSale)saveFleetState(economyPreview);
@@ -6051,11 +6149,11 @@ function checkEconomy(){
  pass.push(['Achat ×10 limité à deux niveaux, prix exact',upgradeShip(s,model,10)&&model.level===100&&funds-s.credits===quote.credits]);
  const wrong=s.economy.rawData[1]=150;
  pass.push(['T2 à 100 %, T3 à 150 %, données du même MK',promoteShip(s,model)&&model.tier===2&&tierPrice(model)===150&&s.economy.rawData[1]===wrong&&s.economy.rawData[2]===320]);
- const tooFew=dismantleShip(s,model)===0;
- while(s.economy.ships.length<11)addShip(s,2);
+ const protectedShip=dismantleShip(s,ownedShip(s,s.fleet[0]))===0;
+ const salvageBefore=s.alloy,alloyReward=salvageAlloy(model);
  s.economy.cosmetics.givre=1;const c=cosmetics[0];
  fitCosmetic(s,model,c);
- pass.push(['Démantèlement à 11 et retour du cosmétique',tooFew&&dismantleShip(s,model,()=>.95)===20&&s.economy.ships.length===10&&cosmeticFree(s,c)===1]);
+ pass.push(['Recyclage d’une réserve, alliage et retour du cosmétique',protectedShip&&dismantleShip(s,model,()=>.95)===20&&s.economy.ships.length===3&&cosmeticFree(s,c)===1&&s.alloy===salvageBefore+alloyReward]);
  const slot=hourSlot(),offer=marketOffers(slot)[0],purchase=buyOffer(s,slot,offer.id);
  pass.push(['Offre horaire achetable une fois',!!purchase&&!buyOffer(s,slot,offer.id)&&!buyOffer(s,slot-1,offer.id)]);
  const before=s.credits,time=1600000000000;
@@ -6069,6 +6167,7 @@ function checkEconomy(){
  const crate=buyCrate(s,'ability',()=>0),exchange=buyExchange(s,0);
  pass.push(['Compétences inédites et échange de ressources',!!crate&&s.economy.abilities.length===2&&exchange]);
  const rankCheck=fleetCapacity(s)===3;s.medals=500;
+ while(s.economy.ships.length<10)addShip(s,2);
  pass.push(['Capacité de 3 à 10 et flotte réellement embarquée',rankCheck&&fleetCapacity(s)===10&&initialBattle(s.economy.ships.map(ship=>ship.id),operationsById.get(anchor),s).allies.length===10]);
  debugNotice(pass.map(([label,ok])=>(ok?'OK · ':'ÉCHEC · ')+label).join('\n'));
  return pass.every(([,ok])=>ok);
