@@ -705,6 +705,14 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 .mod-roster button{display:inline-flex;align-items:center;gap:6px}
 .mod-roster button[aria-pressed=true]{border-color:#eaaaC7}
 @media(max-width:850px){.market-showroom{grid-template-columns:1fr}}
+#sortie-wings [data-wing="0"],.tactical-chip[style*="--wing-tone"]{border-left:2px solid var(--wing-tone,#f1ae87)}
+#sortie-wings [data-wing="1"]{border-left:2px solid #92dbe8}
+#salvage-pursue{border-color:#9ee0cb;color:#c7f5de}
+#cargo-reveal[data-phase=revealed] #cargo-reveal-display:has(.cargo-fleet-summary){width:100%;animation:none}
+.cargo-fleet-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.cargo-fleet-summary article{display:grid;align-content:start;gap:4px;padding:8px;min-width:0;background:#19121bc9;border-top:1px solid #995b76}
+.cargo-fleet-summary small{color:#d8b5c3}.cargo-fleet-summary .station-berth{min-width:0;max-width:100%;margin:0}
+.cargo-fleet-summary a{color:#f4bad5}.cargo-fleet-summary canvas{max-width:100%}
 </style>
 <header><div class="brand"><strong>NYMÉRA</strong><small aria-hidden="true">// &nbsp; LE FIL</small></div><div class="tools" id="atlas-header-tools"><div class="search"><input id="search" type="search" placeholder="Planète…" aria-label="Rechercher une planète" aria-controls="results" autocomplete="off"><div id="results" hidden></div></div><button id="sectors" aria-pressed="true">Secteurs</button><nav id="atlas-tools" aria-label="Navigation dans la galaxie"><button id="minus" aria-label="Dézoomer">−</button><output id="zoom">100 %</output><button id="plus" aria-label="Zoomer">+</button><button id="home" aria-label="Vue d’ensemble" title="Vue d’ensemble">⌂</button></nav></div></header>
 <div id="atlas"><canvas id="map" tabindex="0" aria-label="Carte galactique. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
@@ -806,7 +814,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <dialog id="debug-console" aria-labelledby="debug-title">
 <h2 id="debug-title">Tests de SPACE BREACH</h2><p id="debug-context"></p>
 <div class="debug-grid"><button id="debug-hull-gallery" type="button">Comparer les 9 châssis</button><button id="debug-hull-formation" type="button">Formation MK1–MK9</button><button id="debug-station-check" type="button">Vérifier l’arbre de recherche</button><button id="debug-station-tech" type="button">Ouvrir Tech en mode test</button><button id="debug-tech-forks" type="button">Tester les bifurcations Tech</button><button id="debug-station-market" type="button">Ouvrir la Boutique en mode test</button><button id="debug-combat-lab" type="button">Ouvrir le banc de tir</button><button id="debug-briefing" type="button">Simuler le briefing de Brèche rouge</button><button id="debug-combat-check" type="button">Vérifier les combats</button><button id="debug-economy" type="button">Vérifier l’économie</button><button id="debug-economy-preview" type="button">Bac à sable · crédits et cosmétiques</button><button id="debug-economy-exit" type="button" hidden>Quitter l’atelier test</button><button id="debug-campaign" type="button">Vérifier la campagne</button><button id="debug-campaign-cargo" type="button">Tester les récompenses de campagne</button><button id="debug-final-review" type="button">Vérifier le lot 10</button><button id="debug-elite" type="button">Simuler la finale 9/6 de Fournaise</button><button id="debug-cargo-check" type="button">Vérifier le butin et la prime horaire</button><button id="debug-sector-partial" type="button">Aurore · 1 mission réussie</button><button id="debug-sector-100" type="button">Aurore à 100 %</button><button id="debug-fournaise" type="button">Fournaise à 100 %</button><button id="debug-sector-200" type="button">Aurore à 200 %</button><button id="clear-campaign-preview" type="button" hidden>Quitter la prévisualisation</button>
-<button id="debug-launch" type="button">Lancer le combat test</button><button id="debug-matrix" type="button">Vérifier les 7 flottes de départ</button>
+<button type="button" id="debug-tow">Tester le remorquage</button><button type="button" id="debug-extraction">Tester l’extraction</button><button type="button" id="debug-wings">Tester le 6 contre 6</button><button id="debug-launch" type="button">Lancer le combat test</button><button id="debug-matrix" type="button">Vérifier les 7 flottes de départ</button>
 <button id="debug-win" type="button">Simuler une victoire</button><button id="debug-lose" type="button">Simuler une défaite</button>
 <button id="debug-save" type="button">Vérifier la sauvegarde</button>
 </div><pre id="debug-output" aria-live="polite"></pre>
@@ -819,11 +827,11 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <aside class="tactical-nav" aria-label="Navigation tactique"><div class="tactical-nav-actions"><button id="radar-focus" class="tactical-nav-btn" type="button" title="Recentrer sur la flotte (C)">Flotte</button><button id="radar-objective" class="tactical-nav-btn" type="button" title="Centrer sur l’objectif (O)">Objectif</button><button id="radar-toggle" class="tactical-nav-btn" type="button" aria-controls="tactical-radar" aria-expanded="false">Radar</button></div><canvas id="tactical-radar" width="300" height="176" role="img" aria-label="Radar tactique. Clique sur une zone pour y déplacer la caméra." hidden></canvas></aside>
 <div id="sortie-lab" hidden><label>Arme <select id="sortie-lab-weapon"></select></label><label>Protocole <select id="sortie-lab-protocol"></select></label><button id="sortie-lab-reset" type="button">Réarmer les cibles</button></div>
 <div class="sortie-controls">
- <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button><button id="sortie-hold" type="button" hidden>Tenir la balise <kbd>H</kbd></button></div></section>
+ <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button><button id="sortie-hold" type="button" hidden>Tenir la balise <kbd>H</kbd></button><button type="button" id="salvage-quit" hidden>Rentrer avec la victoire</button></div><div class="tactical-actions" id="sortie-wings"><button id="form-sortie-wings" type="button">Former deux escadrilles</button><button data-wing="0" type="button" title="Maj + 1 pour affecter la sélection">Escadrille A <kbd>1</kbd></button><button data-wing="1" type="button" title="Maj + 2 pour affecter la sélection">Escadrille B <kbd>2</kbd></button></div></section>
  <section class="tactical-protocol" aria-label="Compétence embarquée"><button id="sortie-protocol" type="button"><span id="protocol-mark"></span><strong id="protocol-name"></strong><span id="protocol-charge"></span><kbd>E</kbd></button><div id="protocol-hint"></div></section>
 </div>
 <aside id="tactical-notice" class="tactical-notice" role="status" hidden><strong></strong><span></span></aside>
-<div id="sortie-end" hidden><article role="dialog" aria-labelledby="sortie-title"><h2 id="sortie-title"></h2><p id="sortie-summary"></p><p id="sortie-loot" hidden></p><p id="sortie-debrief-note" hidden></p><dl id="sortie-stats" class="post-op-stats" hidden></dl><button id="sortie-conquests" hidden>Ouvrir Conquêtes</button><button id="sortie-hangar" hidden>Retour au Hangar</button><button id="sortie-resume">Reprendre</button><button id="sortie-retry">Rejouer</button><button id="sortie-back">Retour à la carte</button></article></div>
+<div id="sortie-end" hidden><article role="dialog" aria-labelledby="sortie-title"><h2 id="sortie-title"></h2><p id="sortie-summary"></p><p id="sortie-loot" hidden></p><p id="sortie-debrief-note" hidden></p><dl id="sortie-stats" class="post-op-stats" hidden></dl><button id="sortie-conquests" hidden>Ouvrir Conquêtes</button><button id="sortie-hangar" hidden>Retour au Hangar</button><button id="salvage-pursue" type="button" hidden>Extraire la soute · 45 s</button><button id="salvage-return" type="button" hidden>Rentrer avec la victoire</button><button id="sortie-resume">Reprendre</button><button id="sortie-retry">Rejouer</button><button id="sortie-back">Retour à la carte</button></article></div>
 </section>
 <span id="preview-flag" hidden>TEST · prévisualisation d’Aurore</span><nav id="station-dock" aria-label="Destinations">
   <a href="#" aria-current="page" data-title="Carte" aria-label="Carte"><svg class="fil-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="2.2" fill="currentColor"/></svg><span>Carte</span></a>
@@ -947,7 +955,12 @@ for(const p of planets){
  p.regularCount=operations.length;
  operations.push({id:'s'+p.sector+'-final',kind:'final',final:true,level:p.difficulty+3,name:'Dernière ligne · '+p.name,
   objective:'Tenir la balise et repousser '+(p.difficulty>=5?'trois':'deux')+' vagues.',brief:'Cumule '+(24+(p.difficulty-1)*2)+' secondes de contrôle. Plus la difficulté est élevée, plus les renforts sont résistants. La victoire fait passer le secteur à 200 %.'});
- p.operations=operations.map((m,i)=>({...m,sector:p.sector,distance:p.diameter/kmPerUnit*(2.8+i*1.18),phase:-.75+i*2.17,period:165000+i*38000}));
+ p.operations=operations.map((m,i)=>{
+  const op={...m,sector:p.sector,distance:p.diameter/kmPerUnit*(2.8+i*1.18),phase:-.75+i*2.17,period:165000+i*38000};
+  if(towVariant(op))Object.assign(op,{name:'Remorquage · '+p.name,objective:'Ramener la balise au quai.',
+   brief:'Approche une coque de la balise pour l’arrimer. Protège le remorqueur et ramène la balise au point de récupération.'});
+  return op;
+ });
 }
 const operationsById=new Map(planets.flatMap(p=>p.operations.map(m=>[m.id,m])));
 const ranks=[
@@ -1937,7 +1950,7 @@ function focusMission(p,m){
  selectedMission=followedMission=m;
  $('planet-details').hidden=true;$('mission-panel').hidden=false;
  $('sector').textContent=p.name+' · Secteur '+String(p.sector).padStart(2,'0');
- $('name').textContent=m.name;$('desc').textContent=m.objective;
+ $('name').textContent=m.name;$('desc').textContent=towVariant(m)?'Remorquer la balise jusqu’au quai.':m.objective;
  $('mission-grade').textContent='Difficulté de la mission '+m.level+'/6'+(mapDone(m)?' · Réussie':'');
  const frame=inspectionFrame();
  const target=Math.max(z,base*2.6,zoomForScale(frame.space*.53/m.distance));
@@ -1950,7 +1963,7 @@ $('prepare-mission').onclick=()=>{
  if(!selectedMission||briefing.open)return;
  $('brief-title').textContent=selectedMission.name;
  $('brief-meta').textContent='Briefing · '+current.name+' · '+selectedMission.level+'/6';
- $('brief-objective').textContent=fleetEngagement(selectedMission)?'Neutraliser l’escadre ennemie.':selectedMission.objective;
+ $('brief-objective').textContent=towVariant(selectedMission)?'Remorquer la balise jusqu’au quai.':fleetEngagement(selectedMission)?'Neutraliser l’escadre ennemie.':selectedMission.objective;
  $('brief-content').textContent=selectedMission.brief;updateBriefSortie();
  briefingOpenedAt=performance.now();resumeClockAfterBriefing=clockStop===null;
  if(resumeClockAfterBriefing)clockStop=orbitClock(briefingOpenedAt);
@@ -2541,9 +2554,10 @@ function plate(g,m,ship){
  g.save();g.translate(m.x,m.y);
  path(g,modulePoints(m));
  const lum=Math.round(44+m.shade*21);
+ const metal=ship.yard?.metal??[0,0,0];
  const gr=g.createLinearGradient(0,-m.h,0,m.h);
- gr.addColorStop(0,'rgb('+[lum+35,lum+32,lum+35].join(',')+')');
- gr.addColorStop(.28,'rgb('+[lum+15,lum+14,lum+19].join(',')+')');
+ gr.addColorStop(0,'rgb('+[lum+35+metal[0],lum+32+metal[1],lum+35+metal[2]].join(',')+')');
+ gr.addColorStop(.28,'rgb('+[lum+15+metal[0],lum+14+metal[1],lum+19+metal[2]].join(',')+')');
  gr.addColorStop(1,'#241f29');
  g.fillStyle=gr;g.fill();
  g.strokeStyle='#1b141a';g.lineWidth=1.5;g.stroke();
@@ -2738,7 +2752,7 @@ function burnishedPlate(zoom,m,ship,index){
  const height=new Float32Array(w*h),rough=new Float32Array(w*h),seams=new Float32Array(w*h);
  const zones=new Uint8Array(w*h);
  const tex=ship.surface,metal=detailLighting[tex];
- const pigment=mapColor(ship.livery.plate);
+ const pigment=mapColor(ship.livery.plate),alloyTint=ship.yard?.metal??[0,0,0];
  for(let py=1;py<h-1;py++)for(let px=1;px<w-1;px++){
   const i=py*w+px;
   if(!pixels[i*4+3])continue;
@@ -2778,7 +2792,7 @@ function burnishedPlate(zoom,m,ship,index){
   const shade=23+m.shade*22+site.finish*33+tint*.73+grit*4+sensorBand*16+
    light*(27+metal[0]*36)+Math.max(0,light-.54)**2*218*metal[1]+edge-seamShadow;
   const exposed=site.mark?(.55+.20*wear)*clamp01(seams[i]*1.6):0;
-  for(let j=0;j<3;j++)pixels[p+j]=mix(shade+[3,4,11][j],pigment[j]+(shade-83)*.85,exposed);
+  for(let j=0;j<3;j++)pixels[p+j]=mix(shade+[3,4,11][j]+alloyTint[j],pigment[j]+(shade-83)*.85,exposed);
  }
  c.putImageData(sample,0,0);
  return {canvas,resolution,sites,polygon};
@@ -2912,15 +2926,24 @@ function seedFor(label){
 function freshSeed(){
  return crypto.getRandomValues(new Uint32Array(1))[0]||1;
 }
+const shipyards={
+ orion:{name:'Chantier d’Orion',plate:'#537b92',mark:'#c6ecff',light:'#7ec7f5',glass:'#7fc3eb',metal:[18,24,29]},
+ rubicon:{name:'Chantier Rubicon',plate:'#593a3e',mark:'#e3ae6e',light:'#f0a85e',glass:'#ce8759',metal:[-17,-14,-13]}
+};
 function model(unit){
  const mk=unit.mk??1;
  const label=unit.id??unit.name??'escorte';
  const seed=unit.hullSeed??seedFor(label+':'+mk+(unit.side?':hostile':''));
  const starters={sillage:0,vigie:1,ancre:2};
  const variant=starters[label]??Math.floor(seed/17)%15;
- const key=mk+':'+variant+':'+seed+':'+(unit.paint??'');
+ const key=mk+':'+variant+':'+seed+':'+(unit.paint??'')+':'+(unit.yard??'');
  if(models.has(key))return models.get(key);
- const design=generate(mk,variant,seed);
+ const design=generate(mk,variant,seed),yard=shipyards[unit.yard];
+ if(yard){
+  design.yard=yard;
+  design.livery={...design.livery,plate:yard.plate,mark:yard.mark,light:yard.light};
+  design.accent=yard.light;
+ }
  if(unit.paint){
   design.livery={...design.livery,plate:unit.paint,mark:unit.paint,light:unit.paint};
   design.accent=unit.paint;
@@ -2948,7 +2971,7 @@ function bridgeGlass(g,ship,detail){
  path(g,[[-length-1,-h],[-length,-h-1],[length*.63,-h-1],[length+1,0],[length*.63,h+1],[-length,h+1],[-length-1,h]]);
  g.fillStyle=bezel;g.fill();g.strokeStyle='#121923';g.lineWidth=.5;g.stroke();
  const glass=g.createLinearGradient(-length,-h,length*.4,h);
- glass.addColorStop(0,'#234055');glass.addColorStop(.27,'#608c9d');glass.addColorStop(.51,'#29394d');glass.addColorStop(1,'#0e1928');
+ glass.addColorStop(0,'#234055');glass.addColorStop(.27,ship.yard?.glass??'#608c9d');glass.addColorStop(.51,'#29394d');glass.addColorStop(1,'#0e1928');
  path(g,[[-length,-h],[length*.63,-h],[length,0],[length*.63,h],[-length,h]]);
  g.fillStyle=glass;g.fill();g.clip();
  stroke(g,[[-length,-h*.67],[length,-h*.28]],'#b9dbe189',.48);
@@ -3014,7 +3037,7 @@ function paint(g,unit,now,quality,movingThrust){
  const pad=length*image.pad;
  g.drawImage(image.canvas,-length*.5-pad,-height*.5-pad,length+2*pad,height+2*pad);
 }
-return {layout,model,paint,seedFor,freshSeed};
+return {layout,model,paint,seedFor,freshSeed,shipyards};
 })();
 
 
@@ -3032,7 +3055,7 @@ function readEconomy(raw){
   seen.add(s.id);
   const tier=clamp(count(s.tier),1,s.mk),fitted={};
   for(const c of cosmetics)if(s.fitted?.[c.kind]===c.id)fitted[c.kind]=c.id;
-  ships.push({...item(s.id,s.mk,count(s.hullSeed)>0&&s.hullSeed<=0xffffffff?s.hullSeed:null),tier,level:clamp(count(s.level),1,tier*100),spent:count(s.spent),fitted});
+  ships.push({...item(s.id,s.mk,count(s.hullSeed)>0&&s.hullSeed<=0xffffffff?s.hullSeed:null),tier,level:clamp(count(s.level),1,tier*100),spent:count(s.spent),fitted, yard:Object.hasOwn(hullRegistry.shipyards,s.yard)?s.yard:null});
  }
  e.ships=ships.length?ships:e.ships;
  for(const c of cosmetics){
@@ -3080,7 +3103,7 @@ function fleetShipStats(s,state){
  const paint=cosmetics.find(c=>c.id===s.fitted.Peinture);
  const trail=cosmetics.find(c=>c.id===s.fitted.Traînée);
  const hull=hullRegistry.model(s);
- return {...template,id:s.id,hullSeed:s.hullSeed,name:starter?.name??hull.name,technology:hull.tech,material:hull.surface,role:starter?.role??design.role,
+ return {...template,id:s.id,hullSeed:s.hullSeed,yard:s.yard,name:starter?.name??hull.name,technology:hull.tech,material:hull.surface,role:starter?.role??design.role,
   color:paint?.color??starter?.color??design.color,paint:paint?.color,trail:trail?.color,mk:s.mk,weapon:starterWeapons[s.id]??mkWeapons[s.mk-1],
   hp:Math.round(template.hp*(plating+(defense.includes(12)?.05:0)+(bonus.hp??0))),shield:Math.round(template.shield*(plating+(defense.includes(2)?.06:0)+(bonus.shield??0))),
   speed:Math.round(template.speed*(1-mass*.046+Math.min(.22,level*.00045)+speedTech+speedPassive*.022+(drive.includes(12)?.04:0)+(bonus.speed??0))),
@@ -3212,6 +3235,7 @@ function drawCrate(state,kind,rng){
  if(kind==='legendary'){
   const roll=rng(),mk=roll<.58?6:roll<.82?7:roll<.96?8:9;
   const spare=addShip(state,2+Math.floor(rng()*3)),s=addShip(state,mk);e.cores+=10;
+  const yard=rng()<.5?'orion':'rubicon';spare.yard=yard==='orion'?'rubicon':'orion';s.yard=yard;
   return {type:'ship',shipId:s.id,name:hullRegistry.model(s).name+' · MK'+mk,rarity:'Légendaire',
    resources:{cores:10},before:[{type:'ship',shipId:spare.id,name:hullRegistry.model(spare).name+' · MK'+spare.mk}]};
  }
@@ -3232,6 +3256,7 @@ function drawCrate(state,kind,rng){
  const reward={type:'ship',shipId:s.id,name:hullRegistry.model(s).name+' · MK'+mk,resources:{alloy}};
  if(rng()<.02){
   const rare=addShip(state,6+Math.floor(rng()*4));
+  rare.yard=rng()<.5?'orion':'rubicon';
   reward.after=[{type:'ship',shipId:rare.id,name:hullRegistry.model(rare).name+' · MK'+rare.mk,rarity:'Légendaire'}];
  }
  return reward;
@@ -3418,7 +3443,7 @@ const hostile={name:'Éclaireur hostile',color:'#f28b79',shape:1,hp:128,shield:2
 const hourSlot=()=>Math.floor(Date.now()/3600000);
 const emptyHour=(slot=hourSlot())=>({slot,wins:0,types:[],claimed:false});
 const campaignLogLimit=8;
-const freshFleet=()=>({sortieHistory:[],economy:emptyEconomy(),fleet:fleetModels.map(m=>m.id),credits:0,alloy:0,won:0,lost:0,medals:0,completions:{},hourly:emptyHour(),legacyClear:[],cleared:false});
+const freshFleet=()=>({sortieHistory:[],economy:emptyEconomy(),fleet:fleetModels.map(m=>m.id),credits:0,alloy:0,won:0,lost:0,medals:0,completions:{},salvaged:{},hourly:emptyHour(),legacyClear:[],cleared:false});
 function fleetSave(){
  const baseline=freshFleet();
  try{
@@ -3430,13 +3455,14 @@ function fleetSave(){
   const fleet=[...new Set(requested)].filter(id=>available.some(s=>s.id===id));
   const completions=Object.fromEntries(Object.entries(raw?.completions??{}).filter(([id,done])=>done===true&&operationsById.has(id)));
   if(raw?.cleared===true)completions[anchor]=true;
+  const salvaged=Object.fromEntries(Object.entries(raw?.salvaged??{}).filter(([id,done])=>done===true&&completions[id]&&operationsById.get(id)?.kind==='intercept'));
   const legacyClear=Array.isArray(raw?.legacyClear)
    ?[...new Set(raw.legacyClear.filter(sector=>planets.some(p=>p.sector===sector)))]
    :planets.filter(p=>p.regularCount>p.formerRegularCount&&p.operations.slice(0,p.formerRegularCount).every(m=>completions[m.id])).map(p=>p.sector);
   const slot=hourSlot(),hourly=raw?.hourly?.slot===slot?{slot,wins:count(raw.hourly.wins),claimed:raw.hourly.claimed===true,types:Array.isArray(raw.hourly.types)?[...new Set(raw.hourly.types.filter(k=>missionTypes.some(t=>t.kind===k)||k==='final'))]:[]}:emptyHour(slot);
   const won=count(raw?.won),lost=count(raw?.lost);
   const medals=raw?.medals===undefined?Math.max(0,won*12-lost*6):count(raw.medals);
-  return {sortieHistory:readCampaignLog(raw?.sortieHistory),economy,fleet:fleet.length?fleet.slice(0,fleetCapacity({medals})):[available[0].id],credits:count(raw?.credits),alloy:count(raw?.alloy),won,lost,medals,completions,hourly,legacyClear,cleared:!!completions[anchor]};
+  return {sortieHistory:readCampaignLog(raw?.sortieHistory),economy,fleet:fleet.length?fleet.slice(0,fleetCapacity({medals})):[available[0].id],credits:count(raw?.credits),alloy:count(raw?.alloy),won,lost,medals,completions,salvaged,hourly,legacyClear,cleared:!!completions[anchor]};
  }catch{return baseline;}
 }
 let fleetState=fleetSave(),persistent=true;
@@ -3703,7 +3729,155 @@ const sectorLiveries=[
  ['Escadre Rubicon','#bd725f'],['Flotte du Sillage','#6795a7'],['Réseau Cendre','#ae9074'],['Garde de l’Aube','#997eab']
 ];
 function fleetEngagement(m){return m.id!==anchor&&m.kind==='target'&&(m.level>=5||m.sector%3!==1);}
-function frontPlan(m){
+const wingColors=['#f1ae87','#92dbe8'];
+function formSortieWings(s){
+ const pilots=s.allies.filter(alive).sort((a,b)=>(b.mk??1)-(a.mk??1)||b.hpMax-a.hpMax);
+ if(s.lab||pilots.length<2)return false;
+ pilots.forEach((unit,i)=>{unit.wing=i<Math.ceil(pilots.length/2)?0:1;});
+ s.wings=true;
+ s.stripKey='';
+ return true;
+}
+function chooseSortieWing(s,wing,reassign=false){
+ if(!s.wings&&!formSortieWings(s))return false;
+ if(reassign){
+  const selection=battleSelection(s);
+  if(!selection.length||selection.length===s.allies.filter(alive).length)return false;
+  for(const u of s.allies.filter(alive))u.wing=s.selection.has(u)?wing:1-wing;
+ }
+ const crew=s.allies.filter(u=>alive(u)&&u.wing===wing);
+ if(!crew.length)return false;
+ s.selection=new Set(crew);
+ return true;
+}
+function wingColor(unit){
+ return wingColors[unit.wing]??'#a6daca';
+}
+function plotSortieRoutes(g,s,k,x=unit=>unit.x,y=unit=>unit.y){
+ if(!s.wings)return;
+ const active=s.allies.filter(u=>alive(u)&&u.order&&u.wing!==undefined);
+ g.save();g.lineWidth=1.35/k;g.setLineDash([6/k,4/k]);
+ for(const unit of active){
+  const points=unit.route?.points?.length?unit.route.points:[unit.order.target??unit.order];
+  g.strokeStyle=wingColor(unit)+(s.selection.has(unit)?'dd':'95');
+  g.beginPath();g.moveTo(x(unit),y(unit));
+  for(const p of points)g.lineTo(x(p),y(p));
+  g.stroke();
+ }
+ g.restore();
+}
+function connectedFieldPoint(rules,from,targets){
+ for(const target of targets){
+  const point=clearPoint(rules,target,52);
+  if(findLane(rules,from,point).length)return point;
+ }
+ return {...from};
+}
+function towVariant(m){
+ return m.id!=='signal-perdu'&&m.kind==='capture'&&m.level>=2&&(m.sector+m.level+m.id.length)%4===0;
+}
+function sectorBenefits(m,state){
+ const ops=planets.find(p=>p.sector===m.sector)?.operations??[];
+ const secured=kind=>ops.some(op=>op.id!==m.id&&op.kind===kind&&state.completions?.[op.id]);
+ return {corridor:secured('base'),patrol:secured('intercept')};
+}
+function retrieveTowBeacon(s,dt){
+ const tow=s.tow,r=s.rules;
+ if(tow.carrier&&!alive(tow.carrier)){
+  tow.drop=clearPoint(r,tow.carrier,48);
+  tow.carrier=null;
+ }
+ if(!tow.carrier&&s.hold>=r.hold)s.hold=r.hold*.5;
+ if(!tow.carrier){
+  const candidates=s.allies.filter(u=>alive(u)&&gapTo(u,tow.drop)<=r.radius*.62);
+  const preferred=candidates.filter(u=>s.selection.has(u));
+  tow.carrier=nearest(preferred.length?preferred:candidates,tow.drop,Infinity);
+  if(tow.carrier){
+   tow.carrier.order=null;tow.carrier.route=null;
+   if(!tow.launched){
+    tow.launched=true;
+    deployFleet(s,[Math.max(1,s.mission.level-2),Math.max(1,s.mission.level-1)],1);
+    for(const u of s.foes.filter(u=>u.wave===1))u.towPursuit=true;
+   }
+   tacticalNotice(s,'relay','Balise arrimée · '+tow.carrier.name,3.8);
+  }
+ }
+ if(tow.carrier){
+  const distance=gapTo(tow.carrier,tow.exit);
+  s.hold=r.hold*clamp(1-distance/Math.max(100,gapTo(tow.origin,tow.exit)),.06,.98);
+  if(distance<104){s.hold=r.hold;s.result='win';}
+  s.signal='Remorquage · '+tow.carrier.name+' · '+Math.ceil(distance)+' avant le quai';
+ }else s.signal=tow.launched?'Balise lâchée · Reprendre le remorquage':'Rejoindre la balise à remorquer';
+ if(!s.result&&(!s.allies.some(alive)||s.time>=r.limit)){
+  s.result='loss';s.reason='La balise n’a pas atteint le quai de récupération.';
+ }
+}
+function beginSalvageOffer(s){
+ if(s.extraction||!s.allies.some(alive))return false;
+ const r=s.rules,p=s.priority;
+ const near=connectedFieldPoint(r,p,[{x:p.x-78,y:p.y+105},{x:p.x-130,y:p.y-80}]);
+ const side=s.mission.sector%2?1:-1;
+ const exit=connectedFieldPoint(r,near,[{x:near.x-670,y:near.y+side*420},{x:near.x-820,y:near.y-side*300},{x:near.x-560,y:near.y}]);
+ s.extraction={phase:'offer',cargo:near,exit,claimed:false,carrier:null,status:'',gain:null};
+ return true;
+}
+function pursueSalvage(s){
+ if(s.extraction?.phase!=='offer')return false;
+ const e=s.extraction,r=s.rules;
+ e.phase='active';e.deadline=s.time+45;
+ for(const u of s.allies){u.order=null;u.route=null;u.guard=false;}
+ const marks=[Math.max(1,s.mission.level-2),Math.max(1,s.mission.level-1)];
+ const inbound=connectedFieldPoint(r,e.exit,[{x:e.exit.x-820,y:e.exit.y+420},{x:e.exit.x-680,y:e.exit.y-500}]);
+ marks.forEach((mk,i)=>{
+  const p=clearPoint(r,{x:inbound.x+i*73,y:inbound.y-i*92},35);
+  const u=fleetOpponent(s,mk,80+i,p.x,p.y,5);
+  u.salvagePursuit=true;u.patrol=e.exit;s.foes.push(u);
+ });
+ return true;
+}
+function endSalvage(s,success){
+ const e=s.extraction;
+ if(!e||!['offer','active'].includes(e.phase))return false;
+ e.phase='done';e.claimed=success;s.result='win';
+ if(success)e.status='Soute extraite';
+ else e.status=e.deadline?'Extraction abandonnée · victoire conservée':'Retour au quai · victoire conservée';
+ return true;
+}
+function tickSalvage(s){
+ const e=s.extraction;
+ if(e.phase!=='active')return;
+ if(e.carrier&&!alive(e.carrier)){
+  e.cargo=clearPoint(s.rules,e.carrier,44);e.carrier=null;
+ }
+ if(!e.carrier)e.carrier=nearest(s.allies,e.cargo,96);
+ if(!s.allies.some(alive)||s.time>=e.deadline){
+  endSalvage(s,false);
+  e.status=s.allies.some(alive)?'Délai dépassé · victoire conservée':'Flotte neutralisée · victoire conservée';
+  return;
+ }
+ if(e.carrier&&gapTo(e.carrier,e.exit)<=120){endSalvage(s,true);return;}
+ s.hold=e.carrier?s.rules.hold*.65:s.rules.hold*.35;
+ s.signal=e.carrier?'Soute par '+e.carrier.name+' · Rejoindre la sortie':'Soute repérée · Rejoindre l’épave';
+}
+function operationObjective(s){
+ if(s.extraction?.phase==='active')return s.extraction.carrier?s.extraction.exit:s.extraction.cargo;
+ if(s.tow)return s.tow.carrier?s.tow.exit:s.tow.drop;
+ return s.priority&&alive(s.priority)?s.priority:s.rules.base;
+}
+function drawSpecialMarkers(g,s,k){
+ const tow=s.tow,e=s.extraction?.phase==='active'?s.extraction:null;
+ if(!tow&&!e)return;
+ const item=tow?(tow.carrier??tow.drop):(e.carrier??e.cargo),exit=tow?.exit??e.exit;
+ g.save();g.font='600 '+Math.max(15,10/k)+'px Consolas,monospace';g.textAlign='center';
+ g.lineWidth=1.25/k;g.setLineDash([6/k,4/k]);g.strokeStyle='#9ee0cb';g.fillStyle='#15312770';
+ g.beginPath();g.arc(exit.x,exit.y,104,0,TAU);g.fill();g.stroke();
+ g.fillStyle='#b8f3d9';g.fillText(tow?'QUAI DE RÉCUPÉRATION':'SORTIE D’EXTRACTION',exit.x,exit.y-116);
+ g.setLineDash([]);g.strokeStyle='#ffd2a5';g.strokeRect(item.x-9,item.y-9,18,18);
+ g.fillStyle='#ffddb7';g.fillText(tow?'BALISE':'SOUTE',item.x,item.y-36);
+ g.restore();
+}
+
+function frontPlan(m,benefits={}){
  const {level,sector,kind}=m,r=rand(hash(sector,level,m.id.length)*0x7fffffff|0);
  const w=5600+level*110,h=3440+level*80;
  const y=h*(.46+(r()-.5)*.11),base={x:w*.63,y};
@@ -3720,13 +3894,12 @@ function frontPlan(m){
  const names=['Ceinture de Nacre','Couloir des épaves','Récifs d’Obsidienne'];
  const pattern=kind==='defend'?0:kind==='intercept'?2:(sector+level)%3;
  const rocks=patterns[pattern].map(([x,offset,radius],i)=>({
-  x:w*x+(r()-.5)*55,y:y+band*offset+(r()-.5)*80,r:radius,seed:Math.floor(r()*999932),label:i<2?'Champ de débris':'Roche dense'
- }));
+  x:w*x+(r()-.5)*55,y:y+band*offset+(r()-.5)*80,r:radius,seed:Math.floor(r()*999932),label:i<2?'Champ de débris':'Roche dense'})).filter((_,i)=>!benefits.corridor||i!==0);
  points=points.map(point=>({...point,...clearPoint({rocks},point,125)}));
  const hold=kind==='final'?34+(level-4)*3:kind==='defend'?27:8+Math.floor(level/2);
  const waves=kind==='final'?(level>=8?[3,13,22]:[3,13]):kind==='defend'?(level>=5?[3,15]:[3]):[];
  const exit={x:w-68,y:y-band*48};
- return {extended:true,w,h,base:points[0]??clearPoint({rocks},base,135),entry,exit,points,rocks,terrainName:names[pattern],hold,radius:124,
+ return {extended:true,w,h,base:points[0]??clearPoint({rocks},base,135),entry,exit,points,rocks,terrainName:names[pattern],hold,radius:124,benefits,
   limit:kind==='intercept'?200:kind==='final'?300:270,kind,waves,skirmish:fleetEngagement(m),
   special:['base','target','intercept'].includes(kind),faction:sectorLiveries[sector%sectorLiveries.length]};
 }
@@ -3819,6 +3992,8 @@ function deployFleet(s,marks,wave=0){
 }
 function frontObjective(s,dt){
  const r=s.rules,{base,radius,hold,kind}=r;
+ if(s.extraction){tickSalvage(s);return;}
+ if(s.tow){retrieveTowBeacon(s,dt);return;}
  if(r.skirmish){
   const live=s.foes.filter(alive).length;
   s.hold=hold*(1-live/s.enemyTotal);
@@ -3827,7 +4002,7 @@ function frontObjective(s,dt){
  }else if(r.special){
   const target=s.priority;
   s.hold=hold*clamp(1-(target.hp+target.shield)/(target.hpMax+target.shieldMax),0,1);
-  if(!alive(target))s.result='win';
+  if(!alive(target)){if(kind==='intercept'&&beginSalvageOffer(s))return;s.result='win';}
   else if(kind==='intercept'&&gapTo(target,r.exit)<17){s.result='loss';s.reason='Le convoi a atteint le couloir de sortie.';}
   s.signal=kind==='intercept'?'Convoi vers la sortie est':kind==='base'?(s.foes.some(u=>u.relay&&alive(u))?'Station protégée par ses relais':'Station à découvert'):'Croiseur à neutraliser';
  }else{
@@ -3860,7 +4035,7 @@ function frontObjective(s,dt){
  }
 }
 function frontBattle(ids,mission,progress,initial){
- const rules=frontPlan(mission),level=mission.level;
+ const rules=frontPlan(mission,sectorBenefits(mission,progress)),level=mission.level;
  rules.lanes=buildLanes(rules);
  const {entry,base}=rules;
  initial.rules=rules;initial.foes=[];initial.priority=null;initial.pointIndex=0;
@@ -3871,8 +4046,15 @@ function frontBattle(ids,mission,progress,initial){
  const marks=patrolsByLevel[level-1];
  const equalFleet=rules.skirmish&&level>=4&&initial.allies.length===6;
  const opponents=equalFleet?[...Array.from({length:Math.max(0,6-marks.length)},()=>marks[0]),...marks.slice(-6)]:marks;
- deployFleet(initial,opponents);
+ const patrol=rules.benefits.patrol?(equalFleet?[1,...opponents.slice(1)]:opponents.slice(1)):opponents;
+ deployFleet(initial,patrol);
  if(equalFleet)rules.versus='6 contre 6';
+ if(towVariant(mission)){
+  const origin=clearPoint(rules,base,135);
+  const dock=connectedFieldPoint(rules,origin,[entry,{x:entry.x+220,y:entry.y-220}]);
+  initial.tow={origin,drop:origin,exit:dock,carrier:null,launched:false};
+  rules.points=[];
+ }
  if(rules.skirmish)initial.enemyTotal=initial.foes.length;
  else if(rules.special){
   const mk=rules.kind==='target'?Math.min(9,level+1):Math.max(1,level);
@@ -3995,7 +4177,7 @@ function tacticalOrder(s,p,target=null){
 }
 function turnRate(u,s){return (6/(1+Math.max(0,(u.mk??1)-2)*.31))*(u.agility??1)*(statusActive(s,u,'driftUntil')?1.8:1);}
 function updateSortie(s,dt){
- if(s.paused||s.result)return;
+ if(s.paused||s.result||s.extraction?.phase==='offer')return;
  s.time+=dt;
  for(const u of [...s.allies,...s.foes]){
   if(!alive(u))continue;
@@ -4010,7 +4192,7 @@ function updateSortie(s,dt){
   const target=u.order?.target??nearest(u.side?s.allies:s.foes,u,u.side?520:u.range);
   const escort=u.convoy&&alive(s.priority)?{x:s.priority.x+40,y:s.priority.y-92}:null;
    const patrol=u.patrolCenter&&clearPoint(s.rules,{x:u.patrolCenter.x+Math.cos(s.time*.21+u.patrolPhase)*105,y:u.patrolCenter.y+Math.sin(s.time*.21+u.patrolPhase)*83},39);
-   const goal=statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
+   const goal=statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(u.salvagePursuit&&s.extraction?(s.extraction.carrier??s.extraction.exit):u.towPursuit&&s.tow?(s.tow.carrier??s.tow.drop):s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
   const look=(u.order?.target??(!u.order||u.side?target:null))??goal;
   if(look){
    const a=Math.atan2(look.y-u.y,look.x-u.x);
@@ -4021,7 +4203,7 @@ function updateSortie(s,dt){
    if(path){
     const d=gapTo(path,u),stop=path===goal&&goal===target?u.range*.79:5*(u.formation??1);
     if(d>stop+.05){
-     const step=Math.min(u.speed*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1)*dt,d-stop);
+     const step=Math.min(u.speed*(s.tow?.carrier===u ? .64 : 1)*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1)*dt,d-stop);
      const projected={x:u.x+(path.x-u.x)*step/d,y:u.y+(path.y-u.y)*step/d};
      if(clearLane(s.rules,u,projected,15)){u.x=projected.x;u.y=projected.y;u.moving=true;}
     }else if(path===goal&&u.order&&!u.order.target)u.order=null;
@@ -4502,7 +4684,8 @@ function renderSortie(s){
  }
  tacticalDecoration(g,s,k);
  drawFront(g,s,k,{width,height,l,t});
- if(!s.lab&&!s.rules.skirmish){
+ drawSpecialMarkers(g,s,k);plotSortieRoutes(g,s,k);
+ if(!s.lab&&!s.rules.skirmish&&!s.tow&&s.extraction?.phase!=='active'){
  const {x,y}=s.rules.base,r=s.rules.radius;
  g.fillStyle='#a6628724';g.strokeStyle=s.signal==='Zone contestée'?'#f29c83':'#dc91c1';g.setLineDash([7,7]);
  g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.stroke();g.setLineDash([]);
@@ -4521,9 +4704,9 @@ function renderSortie(s){
  for(const u of [...s.allies,...s.foes]){
   if(!alive(u)||u.x*k+l< -95||u.x*k+l>width+95||u.y*k+t< -95||u.y*k+t>height+95)continue;
   if(s.selection.has(u)){
-   drawUnitBrackets(g,u,22+(u.mk??1)*3,u.guard?'#a1e2bb':'#f5a4d6');
+   drawUnitBrackets(g,u,22+(u.mk??1)*3,u.guard?'#a1e2bb':s.wings?wingColor(u):'#f5a4d6');
    if(statusActive(s,u,'speedUntil')||statusActive(s,u,'wardUntil')||u.jump){g.strokeStyle='#f4a4db70';g.beginPath();g.arc(u.x,u.y,33+(u.mk??1)*2,0,TAU);g.stroke();}
-   if(u.order){const order=u.order.target??u.order;g.strokeStyle=u.order.target?'#ffab8991':'#aeefd078';g.setLineDash([5,7]);g.beginPath();g.moveTo(u.x,u.y);for(const p of u.route?.points??[])g.lineTo(p.x,p.y);g.lineTo(order.x,order.y);g.stroke();g.setLineDash([]);}
+   if(u.order&&!s.wings){const order=u.order.target??u.order;g.strokeStyle=u.order.target?'#ffab8991':'#aeefd078';g.setLineDash([5,7]);g.beginPath();g.moveTo(u.x,u.y);for(const p of u.route?.points??[])g.lineTo(p.x,p.y);g.lineTo(order.x,order.y);g.stroke();g.setLineDash([]);}
   }
   g.save();g.translate(u.x,u.y);g.rotate(u.dir);if(u.objective==='base')g.scale(1.2,1.2);paintShip(g,{...u,boosted:statusActive(s,u,'speedUntil')},s.time);g.restore();
   if(u.objective||u.relay){drawUnitBrackets(g,u,u.objective==='base'?45:28,'#ffbd9b88');g.fillStyle='#ffc59a';g.font='13px Consolas,monospace';g.textAlign='center';g.fillText(u.name,u.x,u.y-39);}
@@ -4707,7 +4890,7 @@ function displayShipDetail(s){
  level.append(economyNode('p','','Niveau '+s.level+' / '+limit+' · Données MK'+s.mk+' : '+fmt.format(e.rawData[s.mk-1])+' %'),progress);
  const service=economyNode('div','ship-service');service.append(scrap,sale,scrapNote);
  const specs=economyNode('div','hangar-specs'),performance=economyNode('div',''),actions=economyNode('div','ship-actions');
- performance.append(fleetStatGrid(stats),economyNode('p','',tacticalWeapon(stats).name+' · '+weaponReadout(stats)),economyNode('p','','Coque '+hullRegistry.model(stats).name+' · '+stats.technology),level);
+ performance.append(fleetStatGrid(stats),economyNode('p','',tacticalWeapon(stats).name+' · '+weaponReadout(stats)),economyNode('p','','Coque '+hullRegistry.model(stats).name+' · '+stats.technology+(stats.yard?' · '+hullRegistry.shipyards[stats.yard].name:'')),level);
  const aboard=state.fleet.includes(s.id);
  const fleetButton=economyButton(aboard?'Débarquer':'Embarquer',()=>{
   if(aboard&&state.fleet.length<=1)return;
@@ -5180,8 +5363,10 @@ const cargoDescriptions={ships:'Alliage, vaisseau MK1 à MK5 et 2 % de chance d�
 let cargoCards=[],cargoIndex=0;
 function syncCargoStep(){
  const more=cargoIndex+1<cargoCards.length,step=$('cargo-step'),link=$('cargo-reveal-next');
- step.hidden=!more;step.textContent='Révéler la suite · '+(cargoIndex+1)+' / '+cargoCards.length;
- link.hidden=more||!link.hasAttribute('href');
+ const summary=!more&&cargoIndex===cargoCards.length-1&&cargoCards.filter(card=>card.type==='ship').length>1;
+ step.hidden=!more&&!summary;
+ step.textContent=summary?'Voir les deux vaisseaux':'Révéler la suite · '+(cargoIndex+1)+' / '+cargoCards.length;
+ link.hidden=more||summary||!link.hasAttribute('href');
 }
 function revealCargoReward(kind,reward){
  economyUpdate('');
@@ -5192,13 +5377,38 @@ function revealCargoReward(kind,reward){
  $('cargo-reveal').showModal();launchCargoCinema(kind);
 }
 $('cargo-step').onclick=()=>{
- if(cargoIndex+1>=cargoCards.length)return;
+ if(cargoIndex+1>=cargoCards.length){renderCargoFleet();return;}
  const dialog=$('cargo-reveal'),reward=cargoCards[++cargoIndex];
  renderCargoCard(dialog.dataset.kind,reward);
  $('cargo-reveal-title').textContent=reward.name;
  syncCargoStep();
  ($('cargo-step').hidden?$('cargo-close'):$('cargo-step')).focus({preventScroll:true});
 };
+function renderCargoFleet(){
+ const cards=cargoCards.filter(card=>card.type==='ship');
+ if(cards.length<2)return;
+ const list=economyNode('div','cargo-fleet-summary');
+ for(const card of cards){
+  const ship=ownedShip(fleetState,card.shipId);
+  if(!ship)continue;
+  const stats=fleetShipStats(ship,fleetState),tile=economyNode('article','');
+  tile.append(economyNode('strong','',card.name),
+   economyNode('small','',hullRegistry.shipyards[ship.yard]?.name??stats.role),
+   shipBerth(stats,260,125));
+  const link=economyNode('a','','Voir au Hangar');
+  link.href='#hangar';link.onclick=()=>{
+   selectedShipId=ship.id;fleetOnly=false;$('cargo-reveal').close();
+   if(location.hash==='#hangar')renderEconomy();
+  };
+  tile.append(link);list.append(tile);
+ }
+ cargoIndex=cargoCards.length;
+ $('cargo-reveal-title').textContent='Deux vaisseaux au Hangar';
+ $('cargo-reveal-display').replaceChildren(list);
+ $('cargo-reveal-detail').textContent='';
+ $('cargo-reveal-next').removeAttribute('href');syncCargoStep();
+ list.querySelector('a')?.focus({preventScroll:true});
+}
 function renderCargoCard(kind,reward){
  const dialog=$('cargo-reveal'),display=$('cargo-reveal-display'),next=$('cargo-reveal-next');
  dialog.dataset.kind=kind;
@@ -5220,7 +5430,11 @@ function renderCargoCard(kind,reward){
  }
  const detail=$('cargo-reveal-detail');
  if(reward.resources)detail.replaceChildren(resourceCost(reward.resources,'','',true));
- else detail.textContent=reward.rarity??reward.cosmeticKind??'';
+ else{
+  const ship=reward.shipId&&ownedShip(fleetState,reward.shipId);
+  const yard=ship&&hullRegistry.shipyards[ship.yard];
+  detail.textContent=[reward.rarity??reward.cosmeticKind,yard?.name].filter(Boolean).join(' · ');
+ }
 }
 
 const stationContexts={
@@ -5730,7 +5944,14 @@ function renderBriefPlan(plan){
   lines.push(rules.terrainName+' · Obstacles et couloirs · O centrer l’objectif');
   lines.push(rules.faction[0]+' · Menace '+plan.mission.level+'/6 · Châssis MK'+low+(low===high?'':' à MK'+high));
  }
- if(rules.points?.length)lines.push(rules.points.length+' balises à sécuriser dans l’ordre');
+ if(rules.benefits?.corridor)lines.push('Corridor ouvert · Le premier obstacle a été dégagé par la station neutralisée');
+ if(rules.benefits?.patrol)lines.push(rules.versus?'Convoi intercepté · Un escorteur adverse affaibli':'Convoi intercepté · Un escorteur de moins');
+ if(plan.tow){
+  lines.push('Remorquage · Approche une coque de la balise puis ramène-la au quai. Vitesse du remorqueur réduite.');
+  marker(plan.tow.exit,6,'#a5e5ca');
+ }
+ else if(rules.points?.length)lines.push(rules.points.length+' balises à sécuriser dans l’ordre');
+ if(rules.kind==='intercept')lines.push('Après la victoire · Extraire une soute facultative en 45 s');
  if(rules.extended&&!rules.special)lines.push('H · déployer la sélection autour de la balise, coques lourdes face à l’ennemi');
  if(!rules.special)lines.push(fmt.format(rules.hold)+(rules.points?.length?' s de contrôle par balise':' s de contrôle cumulé')+(rules.waves.length?' · '+rules.waves.length+' vague'+(rules.waves.length===1?'':'s')+(rules.kind==='final'?' à repousser':''):''));
  if(rules.kind==='base')lines.push(foes.filter(u=>u.relay).length+' relais protègent le noyau');
@@ -5821,15 +6042,16 @@ $('launch-anchor').onclick=()=>{
  startSortie(test,selectedMission,false,test?trainingProtocol:null);briefing.close();tac.focus();
 };
 const backgroundIds=['atlas','orbit-hud','station-dock','station-page'];
-function startSortie(test=false,mission=operationsById.get(anchor),lab=false,protocolOverride=null){
+function startSortie(test=false,mission=operationsById.get(anchor),lab=false,protocolOverride=null,trial=null){
  const fromBrief=briefing.open||battle?.fromBrief===true;
- const sample=lab?freshFleet():fleetState;
+ const sample=trial??(lab?freshFleet():fleetState);
  if(lab==='formation'){
   sample.medals=500;sample.fleet=shipCatalog.map((_,i)=>addShip(sample,i+1).id);
  }
- battle=initialBattle(sample.fleet,mission,sample);battle.test=test||!!economyPreview;battle.lab=lab;battle.fromBrief=fromBrief;
+ battle=initialBattle(sample.fleet,mission,sample);battle.test=test||!!economyPreview;battle.lab=lab;battle.fromBrief=fromBrief;battle.trial=trial;
  if(protocolOverride!==null)battle.protocol=protocolOverride;
  $('sortie-stats').hidden=$('sortie-debrief-note').hidden=$('sortie-conquests').hidden=$('sortie-hangar').hidden=true;
+ $('salvage-return').hidden=$('salvage-pursue').hidden=$('salvage-quit').hidden=true;$('sortie-back').hidden=false;
  if(lab)rebuildDrill(battle);
  $('sortie-sector').textContent=lab==='formation'?'REGISTRE DES CHÂSSIS':lab?'BANC DE TIR':'SECTEUR '+String(mission.sector).padStart(2,'0')+' · MENACE '+mission.level+'/6';
  $('sortie-name').textContent=lab==='formation'?'Formation MK1–MK9':lab?'Banc de tir':mission.name;$('capture-bar').max=battle.rules.hold;
@@ -5845,13 +6067,14 @@ function tickSortie(now){
  const b=battle;if(!b||debugDialog.open)return;
  const dt=clamp((now-(b.last??now))/1000,0,.05);b.last=now;
  updateSortie(b,dt);renderSortie(b);drawTacticalRadar(b,now);renderTacticalNotice(b);
- const remaining=Math.max(0,Math.ceil(b.rules.limit-b.time));
+ const remaining=Math.max(0,Math.ceil((b.extraction?.phase==='active'?b.extraction.deadline:b.rules.limit)-b.time));
  $('sortie-time').value=b.lab?'∞':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
  $('capture-bar').hidden=b.lab;$('capture-bar').value=b.hold;
   $('sortie-signal').textContent=b.lab?'Cibles fixes · progression isolée':b.signal+' · '+Math.floor(100*b.hold/b.rules.hold)+' %';
  renderTacticalHUD(b);
+ if(b.extraction?.phase==='offer')showSalvageOffer(b);
  if(b.result&&!b.settled)finishSortie(b);
- if(!b.result&&!b.paused)queueSortie();
+ if(!b.result&&!b.paused&&b.extraction?.phase!=='offer')queueSortie();
 }
 function applySortieResult(progress,result,m=operationsById.get(anchor)){
  const p=planets.find(p=>p.sector===m.sector);
@@ -5874,28 +6097,74 @@ function applySortieResult(progress,result,m=operationsById.get(anchor)){
  progress.credits+=rewards.credits;progress.alloy+=rewards.alloy;progress.economy.cores+=rewards.cores;progress.medals+=medals;
  return {...rewards,medals,loot};
 }
-function finishSortie(b){
- if(b.settled)return;
- b.settled=true;const win=b.result==='win';
- const previousMedals=fleetState.medals,first=b.test?null:applySortieResult(fleetState,b.result,b.mission);
- const record=sortieRecord(b,fleetState,previousMedals);
+function saveSortieOutcome(b,result){
+ if(b.outcome)return b.outcome;
+ const previousMedals=fleetState.medals,first=b.test?null:applySortieResult(fleetState,result,b.mission);
+ b.outcome={previousMedals,first,record:null};
  if(!b.test){
+  const record=sortieRecord({...b,result},fleetState,previousMedals);
+  b.outcome.record=record;
   fleetState.sortieHistory=[record,...fleetState.sortieHistory].slice(0,campaignLogLimit);
   retainFleet();
  }
+ return b.outcome;
+}
+function showSalvageOffer(b){
+ if(b.outcome)return;
+ saveSortieOutcome(b,'win');
+ $('sortie-title').textContent='Victoire · Une soute dérive';
+ $('sortie-summary').textContent=b.test?'Simulation · 45 s pour récupérer la soute et atteindre la sortie.':
+  'Victoire enregistrée. Tu as 45 s pour récupérer la soute et rejoindre la sortie.'+(fleetState.salvaged[b.mission.id]?' Prime déjà récupérée.':'');
+ for(const id of ['sortie-stats','sortie-debrief-note','sortie-loot','sortie-resume','sortie-retry','sortie-back','sortie-hangar','sortie-conquests'])$(id).hidden=true;
+ $('salvage-pursue').hidden=false;$('salvage-return').hidden=false;
+ $('sortie-end').hidden=false;$('salvage-pursue').focus();
+}
+$('salvage-pursue').onclick=()=>{
+ if(!battle||!pursueSalvage(battle))return;
+ $('sortie-back').hidden=false;$('sortie-end').hidden=true;
+ battle.last=null;tac.focus();queueSortie();
+};
+$('salvage-return').onclick=()=>{
+ if(battle&&endSalvage(battle,false))finishSortie(battle);
+};
+$('salvage-quit').onclick=()=>{
+ if(battle&&endSalvage(battle,false))finishSortie(battle);
+};
+function finishSortie(b){
+ if(b.settled)return;
+ b.settled=true;const win=b.result==='win';
+ const outcome=saveSortieOutcome(b,b.result),first=outcome.first;
+ const record=sortieRecord(b,fleetState,outcome.previousMedals);
+ if(b.extraction&&outcome.record){Object.assign(outcome.record,record);retainFleet();}
+ if(b.extraction?.claimed&&!b.test&&!fleetState.salvaged[b.mission.id]){
+  b.extraction.gain={credits:2600+b.mission.level*1050,alloy:260+b.mission.level*115,cores:1};
+  const {credits,alloy,cores}=b.extraction.gain;
+  fleetState.salvaged[b.mission.id]=true;
+  fleetState.credits+=credits;fleetState.alloy+=alloy;fleetState.economy.cores+=cores;
+  retainFleet();
+ }
  renderDebrief(record,b.test);
+ $('salvage-pursue').hidden=true;$('salvage-return').hidden=true;
+ $('salvage-quit').hidden=true;
  const loot=$('sortie-loot'),cargo=first?cargoLabel(first.loot):'';
  loot.textContent=cargo?cargo+' · Dans Boutique → Réserve':'';loot.hidden=!cargo;
+ if(b.extraction?.status){
+  const suffix=b.extraction.gain?resourceCost(b.extraction.gain,b.extraction.status+' ·','',true):
+   b.extraction.claimed&&!b.test?'Soute extraite · Prime déjà encaissée':b.extraction.status;
+  writeInterface(loot,suffix);
+  if(cargo)loot.append(' · '+cargo+' dans Boutique → Réserve');
+  loot.hidden=false;
+ }
  const completed={base:'Base neutralisée',intercept:'Convoi intercepté',target:'Cible neutralisée'};
- $('sortie-title').textContent=win?(completed[b.mission.kind]??'Zone sécurisée'):'Mission échouée';
+ $('sortie-title').textContent=win?(b.tow?'Balise récupérée':completed[b.mission.kind]??'Zone sécurisée'):'Mission échouée';
  const suffix=persistent?'':' Sauvegarde locale indisponible.';
  const summary=win?(first?resourceCost({credits:first.credits,alloy:first.alloy,cores:first.cores},'',suffix,true):'Rejeu · médailles et progression de l’objectif horaire.'+suffix):(b.reason??(b.allies.some(alive)?'Temps écoulé.':'La flotte a été neutralisée.'))+suffix;
  writeInterface($('sortie-summary'),summary);
  if(b.test)$('sortie-summary').textContent='Combat test · '+(win?'victoire':'défaite')+' · progression inchangée.';
- $('sortie-resume').hidden=true;$('sortie-retry').hidden=false;$('sortie-end').hidden=false;$('sortie-back').textContent=b.test?'Quitter le test':'Retour à la carte';$('sortie-back').focus();
+ $('sortie-back').hidden=false;$('sortie-resume').hidden=true;$('sortie-retry').hidden=false;$('sortie-end').hidden=false;$('sortie-back').textContent=b.test?'Quitter le test':'Retour à la carte';$('sortie-back').focus();
 }
 function pauseSortie(){
- const b=battle;if(!b||b.result)return;
+ const b=battle;if(!b||b.result||b.extraction?.phase==='offer')return;
  b.paused=!b.paused;b.last=null;b.drag=null;b.touch=null;$('sortie-end').hidden=!b.paused;
  if(b.paused){
   $('sortie-stats').hidden=$('sortie-debrief-note').hidden=$('sortie-conquests').hidden=$('sortie-hangar').hidden=$('sortie-loot').hidden=true;
@@ -5905,7 +6174,7 @@ function pauseSortie(){
  queueSortie();
 }
 $('sortie-resume').onclick=$('sortie-pause').onclick=pauseSortie;
-$('sortie-retry').onclick=()=>{if(battle?.result)startSortie(battle.test,battle.mission,battle.lab,battle.protocol);};
+$('sortie-retry').onclick=()=>{if(battle?.result)startSortie(battle.test,battle.mission,battle.lab,battle.protocol,battle.trial);};
 function returnFromSortie(destination=''){
  if(!battle)return;
  const wasTest=battle.test,fromBrief=battle.fromBrief;
@@ -5923,7 +6192,7 @@ function returnFromSortie(destination=''){
 $('sortie-back').onclick=()=>returnFromSortie();
 $('sortie-conquests').onclick=()=>returnFromSortie('#conquetes');
 $('sortie-hangar').onclick=()=>returnFromSortie('#hangar');
-const playing=()=>battle&&!battle.paused&&!battle.result;
+const playing=()=>battle&&!battle.paused&&!battle.result&&battle.extraction?.phase!=='offer';
 
 let radarOpen=null;
 const radar=$('tactical-radar');
@@ -5950,7 +6219,13 @@ function drawTacticalRadar(s,now){
  for(const p of s.rules.points??[]){
   ctx.fillStyle=p===s.rules.base?'#f7b7da':'#a78991';ctx.fillRect(px(p)-2,py(p)-2,4,4);
  }
- const objective=s.priority??s.rules.base;
+ const objective=operationObjective(s);
+ const secondary=s.tow?.exit??(s.extraction?.phase==='active'?s.extraction.exit:null);
+ if(secondary){
+  ctx.strokeStyle='#b8f3d9';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(px(secondary),py(secondary),5,0,TAU);ctx.stroke();
+ }
+ plotSortieRoutes(ctx,s,1,px,py);
  ctx.save();ctx.translate(px(objective),py(objective));ctx.rotate(PI/4);ctx.strokeStyle='#ffb4df';ctx.lineWidth=2;
  ctx.strokeRect(-4,-4,8,8);ctx.restore();
  for(const u of s.foes){
@@ -5959,7 +6234,7 @@ function drawTacticalRadar(s,now){
  }
  for(const u of s.allies){
   if(!alive(u))continue;
-  ctx.fillStyle=s.selection.has(u)?'#ffd4f0':'#a6daca';
+  ctx.fillStyle=s.wings?wingColor(u):s.selection.has(u)?'#ffd4f0':'#a6daca';
   ctx.beginPath();ctx.arc(px(u),py(u),s.selection.has(u)?3:2.4,0,TAU);ctx.fill();
  }
  const view=vista(s),top=boardPoint(s,0,0),bottom=boardPoint(s,view.width,view.height);
@@ -5979,7 +6254,7 @@ $('radar-toggle').onclick=()=>{radarOpen=radar.hidden;refreshRadarToggle();if(ba
 $('radar-focus').onclick=()=>{focusTacticalFleet();tac.focus({preventScroll:true});};
 $('radar-objective').onclick=()=>{
  if(!playing())return;
- const mark=battle.priority??battle.rules.base;
+ const mark=operationObjective(battle);
  battle.x=mark.x;battle.y=mark.y;battle.radarAt=-100;tac.focus({preventScroll:true});
 };
 let radarPointer=null;
@@ -6000,14 +6275,27 @@ function renderTacticalHUD(s){
  const p=protocols[s.protocol],cool=Math.max(0,Math.ceil(s.readyAt-s.time));
  const aliveAll=s.allies.filter(alive),selected=battleSelection(s),button=$('sortie-protocol');
  const hud=$('sortie-unit-strip');
- const key=s.allies.map((u,i)=>i+':'+Number(alive(u))+Number(s.selection.has(u))).join(' ');
+ const wingControls=$('sortie-wings');
+ wingControls.hidden=!!s.lab||aliveAll.length<2&&!s.wings;
+ $('form-sortie-wings').hidden=!!s.wings;
+ for(const control of wingControls.querySelectorAll('[data-wing]')){
+  const index=Number(control.dataset.wing);
+  const members=aliveAll.filter(u=>u.wing===index);
+  control.hidden=!s.wings;control.disabled=!members.length||!playing();
+  control.setAttribute('aria-pressed',String(members.length>0&&selected.length===members.length&&members.every(u=>s.selection.has(u))));
+ }
+ $('salvage-quit').hidden=s.extraction?.phase!=='active';
+ if(s.tow)$('sortie-relay').textContent=s.tow.carrier?'Rejoindre le quai':'Rejoindre la balise';
+ if(s.extraction?.phase==='active')$('sortie-relay').textContent=s.extraction.carrier?'Rejoindre la sortie':'Récupérer la soute';
+ const key=s.allies.map((u,i)=>i+':'+Number(alive(u))+Number(s.selection.has(u))+':'+(u.wing??'-')).join(' ');
  if(s.stripKey!==key){
   s.stripKey=key;
   const chips=s.allies.map((u,i)=>{
    const chip=document.createElement('button');
    chip.type='button';chip.className='tactical-chip';chip.disabled=!alive(u);
    chip.setAttribute('aria-pressed',String(s.selection.has(u)));
-   chip.textContent=u.name+' · '+(u.mk?'MK'+u.mk:i+1);
+   chip.textContent=(u.wing===undefined?'':u.wing===0?'A · ':'B · ')+u.name+' · '+(u.mk?'MK'+u.mk:i+1);
+   if(u.wing!==undefined)chip.style.setProperty('--wing-tone',wingColor(u));
    chip.title=tacticalWeapon(u).name;
    chip.onclick=e=>{
     if(!playing()||!alive(u))return;
@@ -6127,7 +6415,9 @@ function combatChecks(){
 $('debug-combat-check').onclick=combatChecks;
 $('debug-combat-lab').onclick=openCombatLab;
 
-$('sortie-relay').onclick=()=>{if(playing()){const target=battle.foes.find(u=>u.relay&&alive(u))??(battle.priority&&alive(battle.priority)?battle.priority:battle.rules.skirmish?nearest(battle.foes,battle.allies.find(alive)??battle.rules.base,Infinity):null);tacticalOrder(battle,target??battle.rules.base,target);tac.focus();}};
+$('sortie-relay').onclick=()=>{if(playing()){
+ if(battle.tow||battle.extraction?.phase==='active'){tacticalOrder(battle,operationObjective(battle));tac.focus();return;}
+ const target=battle.foes.find(u=>u.relay&&alive(u))??(battle.priority&&alive(battle.priority)?battle.priority:battle.rules.skirmish?nearest(battle.foes,battle.allies.find(alive)??battle.rules.base,Infinity):null);tacticalOrder(battle,target??battle.rules.base,target);tac.focus();}};
 $('sortie-hold').onclick=()=>{if(playing()&&holdFormation(battle))tac.focus();};
 $('sortie-all').onclick=()=>{if(playing()){battle.selection=new Set(battle.allies.filter(alive));tac.focus();}};
 function cursorPoint(e){const r=tac.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
@@ -6218,7 +6508,16 @@ tac.addEventListener('wheel',e=>{
  battle.zoom=clamp(battle.zoom*Math.exp(-clamp(e.deltaY,-180,180)*.002),.8,3.5);
  const b=boardPoint(battle,x,y);battle.x=clamp(battle.x+a.x-b.x,0,battle.rules.w);battle.y=clamp(battle.y+a.y-b.y,0,battle.rules.h);
 },{passive:false});
+$('form-sortie-wings').onclick=()=>{
+ if(playing()&&formSortieWings(battle)){chooseSortieWing(battle,0);renderTacticalHUD(battle);tac.focus();}
+};
+for(const button of $('sortie-wings').querySelectorAll('[data-wing]'))button.onclick=e=>{
+ if(playing()&&chooseSortieWing(battle,Number(button.dataset.wing),e.shiftKey))tac.focus();
+};
 sortiePage.addEventListener('keydown',e=>{
+ if(e.target===tac&&playing()&&['Digit1','Digit2','Numpad1','Numpad2'].includes(e.code)&&!e.repeat){
+  if(chooseSortieWing(battle,Number(e.code.slice(-1))-1,e.shiftKey)){e.preventDefault();renderTacticalHUD(battle);}
+ }
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(battle?.aiming){cancelProtocol(battle);renderTacticalHUD(battle);}else pauseSortie();}
   if(e.target===tac&&e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();chooseProtocol();}
  if(e.target===tac&&e.key.toLowerCase()==='a')$('sortie-all').click();
@@ -6240,6 +6539,7 @@ function refreshDebug(){
  $('debug-economy-exit').disabled=!!battle;
  $('debug-win').disabled=$('debug-lose').disabled=!battle?.test||!!battle.result||!!battle.lab;
  $('debug-briefing').disabled=$('debug-campaign-cargo').disabled=$('debug-elite').disabled=!!battle||briefing.open;
+ for(const id of ['debug-tow','debug-extraction','debug-wings'])$(id).disabled=!!battle||briefing.open;
 }
 $('debug-briefing').onclick=()=>{
  if(battle||briefing.open)return;
@@ -6247,6 +6547,20 @@ $('debug-briefing').onclick=()=>{
  trainingBriefId=mission.id;trainingProtocol=null;
  debugDialog.close();location.hash='';
  focusMission(planet,mission);$('prepare-mission').click();
+};
+function launchTacticalTrial(mission,marks){
+ if(!mission||battle||briefing.open)return;
+ const fixture=freshFleet();
+ fixture.medals=260;
+ fixture.fleet=marks.map(mk=>{const s=addShip(fixture,mk);s.level=50;return s.id;});
+ debugDialog.close();
+ startSortie(true,mission,false,null,fixture);
+}
+$('debug-tow').onclick=()=>launchTacticalTrial([...operationsById.values()].find(towVariant),[1,3,4,5]);
+$('debug-extraction').onclick=()=>launchTacticalTrial(operationsById.get('derniere-escorte'),[2,3,4,5,6]);
+$('debug-wings').onclick=()=>{
+ launchTacticalTrial(operationsById.get('coeur-de-cendre'),[3,4,4,5,6,7]);
+ if(battle&&!battle.wings){formSortieWings(battle);chooseSortieWing(battle,0);renderTacticalHUD(battle);}
 };
 function debugLaunch(){
  if(battle)return;
