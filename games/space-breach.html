@@ -709,7 +709,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 #sortie-wings [data-wing="1"]{border-left:2px solid #92dbe8}
 #sortie-navigation{align-items:center}
 #sortie-map[data-planning]{cursor:crosshair}
-#sortie-waypoints[aria-pressed=true],#sortie-plan-pause[aria-pressed=true]{color:#ffe0ef;border-color:#ffc1df;background:#62324e}
+#sortie-waypoints[aria-pressed=true],#sortie-plan-pause[aria-pressed=true],#sortie-advance[aria-pressed=true]{color:#ffe0ef;border-color:#ffc1df;background:#62324e}
 #sortie-waypoint-count{color:#e8c2d1;font-variant-numeric:tabular-nums;font-size:.73rem}
 #salvage-pursue{border-color:#9ee0cb;color:#c7f5de}
 #cargo-reveal[data-phase=revealed] #cargo-reveal-display:has(.cargo-fleet-summary){width:100%;animation:none}
@@ -831,7 +831,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <aside class="tactical-nav" aria-label="Navigation tactique"><div class="tactical-nav-actions"><button id="radar-focus" class="tactical-nav-btn" type="button" title="Recentrer sur la flotte (C)">Flotte</button><button id="radar-objective" class="tactical-nav-btn" type="button" title="Centrer sur l’objectif (O)">Objectif</button><button id="radar-toggle" class="tactical-nav-btn" type="button" aria-controls="tactical-radar" aria-expanded="false">Radar</button></div><canvas id="tactical-radar" width="300" height="176" role="img" aria-label="Radar tactique. Clique sur une zone pour y déplacer la caméra." hidden></canvas></aside>
 <div id="sortie-lab" hidden><label>Arme <select id="sortie-lab-weapon"></select></label><label>Protocole <select id="sortie-lab-protocol"></select></label><button id="sortie-lab-reset" type="button">Réarmer les cibles</button></div>
 <div class="sortie-controls">
- <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button><button id="sortie-hold" type="button" hidden>Tenir la balise <kbd>H</kbd></button><button type="button" id="salvage-quit" hidden>Rentrer avec la victoire</button></div><div class="tactical-actions" id="sortie-wings"><button id="form-sortie-wings" type="button">Former deux escadrilles</button><button data-wing="0" type="button" title="Maj + 1 pour affecter la sélection">Escadrille A <kbd>1</kbd></button><button data-wing="1" type="button" title="Maj + 2 pour affecter la sélection">Escadrille B <kbd>2</kbd></button></div><div class="tactical-actions" id="sortie-navigation"><button id="sortie-waypoints" type="button" aria-pressed="false" title="Une fois activé, clique sur le terrain pour ajouter une étape. Maj + clic droit fonctionne aussi sur le radar.">Tracer le trajet</button><button id="sortie-stop" type="button" title="Annuler les ordres des vaisseaux sélectionnés">Stop <kbd>S</kbd></button><button id="sortie-plan-pause" type="button" aria-pressed="false" title="Figer le combat et continuer à donner des ordres (P)">Pause tactique <kbd>P</kbd></button><span id="sortie-waypoint-count"></span></div></section>
+ <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button><button id="sortie-hold" type="button" hidden>Tenir la balise <kbd>H</kbd></button><button type="button" id="salvage-quit" hidden>Rentrer avec la victoire</button></div><div class="tactical-actions" id="sortie-wings"><button id="form-sortie-wings" type="button">Former deux escadrilles</button><button data-wing="0" type="button" title="Maj + 1 pour affecter la sélection">Escadrille A <kbd>1</kbd></button><button data-wing="1" type="button" title="Maj + 2 pour affecter la sélection">Escadrille B <kbd>2</kbd></button></div><div class="tactical-actions" id="sortie-navigation"><button id="sortie-waypoints" type="button" aria-pressed="false" title="Une fois activé, clique sur le terrain pour ajouter une étape. Maj + clic droit fonctionne aussi sur le radar.">Tracer le trajet</button><button id="sortie-stop" type="button" title="Annuler les ordres des vaisseaux sélectionnés">Stop <kbd>S</kbd></button><button id="sortie-plan-pause" type="button" aria-pressed="false" title="Figer le combat et continuer à donner des ordres (P)">Pause tactique <kbd>P</kbd></button><button id="sortie-advance" type="button" aria-pressed="false" title="Les prochains ordres de déplacement engageront les cibles visibles en chemin (V)">Avance tactique <kbd>V</kbd></button><span id="sortie-waypoint-count"></span></div></section>
  <section class="tactical-protocol" aria-label="Compétence embarquée"><button id="sortie-protocol" type="button"><span id="protocol-mark"></span><strong id="protocol-name"></strong><span id="protocol-charge"></span><kbd>E</kbd></button><div id="protocol-hint"></div></section>
 </div>
 <aside id="tactical-notice" class="tactical-notice" role="status" hidden><strong></strong><span></span></aside>
@@ -3540,7 +3540,7 @@ function holdFormation(s){
   const x=(fleet.length===1?0:34-row*45),y=(i%4-(group-1)/2)*43;
   u.order=clearPoint(s.rules,{x:base.x+x*Math.cos(heading)-y*Math.sin(heading),
    y:base.y+x*Math.sin(heading)+y*Math.cos(heading)},34);
-  u.route=null;u.orders=null;u.guard=true;
+  u.route=null;u.orders=null;u.contact=null;u.guard=true;
  }
  s.ping={x:base.x,y:base.y,life:.65};
  return true;
@@ -3770,6 +3770,10 @@ function plotSortieRoutes(g,s,k,x=unit=>unit.x,y=unit=>unit.y){
   g.beginPath();g.moveTo(x(u),y(u));
   for(const p of u.route?.points?.length?u.route.points:[first])g.lineTo(x(p),y(p));
   g.stroke();
+  if(u.contact){
+   g.setLineDash([2/k,3/k]);g.strokeStyle='#ffae87a8';
+   g.beginPath();g.moveTo(x(u),y(u));g.lineTo(x(u.contact),y(u.contact));g.stroke();
+  }
   if(!u.orders?.length||seen.has(displayKey))continue;
   seen.add(displayKey);
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';g.font='600 '+(9/k)+'px monospace';
@@ -4194,20 +4198,20 @@ function nearest(units,p,max){
 }
 const MAX_QUEUED_ORDERS=6;
 function stopTacticalOrder(u){
- u.order=null;u.route=null;u.orders=null;u.guard=false;
+ u.order=null;u.route=null;u.orders=null;u.contact=null;u.guard=false;
 }
 function advanceTacticalOrder(u){
- u.route=null;
+ u.route=null;u.contact=null;
  do{u.order=u.orders?.shift()??null;}while(u.order?.target&&!alive(u.order.target));
 }
-function tacticalOrder(s,p,target=null,append=false){
+function tacticalOrder(s,p,target=null,append=false,engage=false){
  const group=s.allies.filter(u=>s.selection.has(u)&&alive(u));
  // All ships issued this stage share a marker, but each flies to its own station.
  const command={};
  let issued=false;
  for(const [i,u] of group.entries()){
   const destination={x:clamp(p.x+(i%5-(Math.min(group.length,5)-1)/2)*35,35,s.rules.w-35),y:clamp(p.y+Math.floor(i/5)*33,35,s.rules.h-35)};
-  const order=target?{target,command}:{...clearPoint(s.rules,destination,34),command};
+  const order=target?{target,command}:{...clearPoint(s.rules,destination,34),command,engage};
   if(append&&u.order){
    const queue=u.orders??=[];
    const previous=queue.at(-1)??u.order;
@@ -4226,6 +4230,12 @@ function tacticalOrder(s,p,target=null,append=false){
  }
  if(issued)s.ping={x:p.x,y:p.y,life:.65,target};
 }
+function advanceContact(s,u){
+ if(!u.order?.engage||u.damage<=0)return null;
+ const canFire=target=>alive(target)&&gapTo(u,target)<=u.range&&clearLane(s.rules,u,target);
+ if(u.contact&&canFire(u.contact))return u.contact;
+ return nearest(s.foes.filter(canFire),u,u.range);
+}
 function turnRate(u,s){return (6/(1+Math.max(0,(u.mk??1)-2)*.31))*(u.agility??1)*(statusActive(s,u,'driftUntil')?1.8:1);}
 function updateSortie(s,dt){
  if(s.paused||s.planning||s.result||s.extraction?.phase==='offer')return;
@@ -4240,11 +4250,12 @@ function updateSortie(s,dt){
   if(tickJump(s,u,dt))continue;
   if(u.shieldRegen&&s.time-(u.hitAt??0)>=5)u.shield=Math.min(u.shieldMax,u.shield+u.shieldRegen*dt);
   if(u.order?.target&&!alive(u.order.target))advanceTacticalOrder(u);
-  const target=u.order?.target??nearest(u.side?s.allies:s.foes,u,u.side?520:u.range);
+  u.contact=advanceContact(s,u);
+  const target=u.contact??u.order?.target??nearest(u.side?s.allies:s.foes,u,u.side?520:u.range);
   const escort=u.convoy&&alive(s.priority)?{x:s.priority.x+40,y:s.priority.y-92}:null;
    const patrol=u.patrolCenter&&clearPoint(s.rules,{x:u.patrolCenter.x+Math.cos(s.time*.21+u.patrolPhase)*105,y:u.patrolCenter.y+Math.sin(s.time*.21+u.patrolPhase)*83},39);
-   const goal=statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(u.salvagePursuit&&s.extraction?(s.extraction.carrier??s.extraction.exit):u.towPursuit&&s.tow?(s.tow.carrier??s.tow.drop):s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
-  const look=(u.order?.target??(!u.order||u.side?target:null))??goal;
+   const goal=u.contact||statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(u.salvagePursuit&&s.extraction?(s.extraction.carrier??s.extraction.exit):u.towPursuit&&s.tow?(s.tow.carrier??s.tow.drop):s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
+  const look=u.contact??(u.order?.target??(!u.order||u.side?target:null))??goal;
   if(look){
    const a=Math.atan2(look.y-u.y,look.x-u.x);
    u.dir+=clamp(Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir)),-dt*turnRate(u,s),dt*turnRate(u,s));
@@ -6322,7 +6333,7 @@ radar.addEventListener('contextmenu',e=>{
  if(!playing())return;
  if(battle.aiming){cancelProtocol(battle);return;}
  const p=radarPoint(e,battle);
- tacticalOrder(battle,p,null,e.shiftKey||battle.planRoute);
+ tacticalOrder(battle,p,null,e.shiftKey||battle.planRoute,battle.advanceTactical);
  tac.focus({preventScroll:true});
 });
 radar.addEventListener('pointerdown',e=>{
@@ -6333,7 +6344,12 @@ radar.addEventListener('pointermove',e=>{if(radarPointer===e.pointerId&&playing(
 radar.addEventListener('lostpointercapture',e=>{if(radarPointer===e.pointerId)radarPointer=null;});
 
 
-const planPause=$('sortie-plan-pause');
+const planPause=$('sortie-plan-pause'),advanceMode=$('sortie-advance');
+advanceMode.onclick=()=>{
+ if(!playing())return;
+ battle.advanceTactical=!battle.advanceTactical;
+ renderTacticalHUD(battle);tac.focus({preventScroll:true});
+};
 function togglePlanPause(s){
  s.planning=!s.planning;s.last=null;
  if(s.planning)cancelProtocol(s);
@@ -6366,7 +6382,10 @@ function renderTacticalHUD(s){
  planPause.setAttribute('aria-pressed',String(!!s.planning));
  tac.toggleAttribute('data-planning',!!s.planRoute&&playing()&&!!selected.length);
  stopRoute.disabled=!playing()||!selected.some(u=>u.order||u.guard);
- const routeLabel=remaining>1?remaining+' étapes':'';
+ advanceMode.disabled=!playing()||!selected.length;
+ advanceMode.setAttribute('aria-pressed',String(!!s.advanceTactical));
+ const contacts=selected.filter(u=>u.contact&&alive(u.contact)).length;
+ const routeLabel=[remaining>1?remaining+' étapes':'',contacts?contacts+' au contact':''].filter(Boolean).join(' · ');
  if(waypointCount.textContent!==routeLabel)waypointCount.textContent=routeLabel;
  const hud=$('sortie-unit-strip');
  const wingControls=$('sortie-wings');
@@ -6523,7 +6542,7 @@ $('sortie-relay').onclick=()=>{if(playing()){
 $('sortie-hold').onclick=()=>{if(playing()&&holdFormation(battle))tac.focus();};
 $('sortie-all').onclick=()=>{if(playing()){battle.selection=new Set(battle.allies.filter(alive));tac.focus();}};
 function cursorPoint(e){const r=tac.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
-function orderAt(p,append=false){const v=vista(battle),world=boardPoint(battle,p.x,p.y);tacticalOrder(battle,world,nearest(battle.foes,world,Math.max(28,13/v.k)),append||battle.planRoute);}
+function orderAt(p,append=false){const v=vista(battle),world=boardPoint(battle,p.x,p.y);tacticalOrder(battle,world,nearest(battle.foes,world,Math.max(28,13/v.k)),append||battle.planRoute,battle.advanceTactical);}
 
 function tacticalTouchCenter(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
 function tacticalTouchDown(e){
@@ -6622,6 +6641,9 @@ sortiePage.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(battle?.aiming){cancelProtocol(battle);renderTacticalHUD(battle);}else if(battle?.planning&&playing())togglePlanPause(battle);else pauseSortie();}
   if(e.target===tac&&e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();chooseProtocol();}
+ if(e.target===tac&&e.key.toLowerCase()==='v'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  e.preventDefault();advanceMode.click();
+ }
  if(e.target===tac&&e.key.toLowerCase()==='p'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
   e.preventDefault();planPause.click();
  }
