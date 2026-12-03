@@ -795,7 +795,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 
 <dialog id="cargo-reveal" aria-labelledby="cargo-reveal-title">
  <p id="cargo-reveal-kind"></p><h2 id="cargo-reveal-title"></h2><div id="cargo-cinema"><canvas id="cargo-aurora" aria-hidden="true"></canvas><div class="crate-beam"></div><div class="crate-model" id="cargo-model" aria-hidden="true" hidden></div><div id="cargo-reveal-display"></div></div><p id="cargo-reveal-detail"></p>
- <form method="dialog"><a id="cargo-reveal-next" hidden></a><button type="button" id="cargo-open-start" hidden>Passer l’animation</button><button type="submit" id="cargo-close">Fermer</button></form>
+ <form method="dialog"><a id="cargo-reveal-next" hidden></a><button type="button" id="cargo-step" hidden>Révéler la suite</button><button type="button" id="cargo-open-start" hidden>Passer l’animation</button><button type="submit" id="cargo-close">Fermer</button></form>
 </dialog>
 
 <dialog id="hull-gallery" aria-labelledby="hull-title">
@@ -976,9 +976,13 @@ function sectorTone(progress){
 function mapProgress(p){return sectorProgress(p,previewSector?.sector===p.sector?previewSector.state:fleetState);}
 function mapDone(m){return !!(previewSector?.sector===m.sector?previewSector.state:fleetState).completions[m.id];}
 function lockedOperation(p,m){return m.final&&mapProgress(p).percent<100;}
+function challengeSteps(m,state){
+ const suggested=[1,2,3,5,6][ranks.indexOf(rankOf(state))]??1;
+ return Math.min(3,Math.max(0,m.level-suggested));
+}
 function missionRewards(m,state){
  if(m.id===anchor)return {credits:12000,alloy:1200,cores:3};
- const multiplier=rankOf(state).reward*(m.final?2:1);
+ const multiplier=rankOf(state).reward*(m.final?2:1)*(1+challengeSteps(m,state)*.12);
  return {credits:Math.round((9000+m.level*4500)*multiplier),alloy:Math.round((850+m.level*350)*multiplier),cores:Math.round((1+m.level*2)*multiplier)};
 }
 
@@ -2999,11 +3003,12 @@ function paint(g,unit,now,quality,movingThrust){
  const {left,right,top,bottom}=design.sculpture;
  const thrust=unit.moving?(movingThrust?1:.82+Math.sin(now*21)*.12):.17;
  const image=artwork(design,quality);
+ const engineDesign=unit.trail?{...design,accent:unit.trail,livery:{...design.livery,light:unit.trail}}:design;
  g.save();
  g.scale(length/(right-left),height/(bottom-top));g.translate(-(left+right)/2,-(top+bottom)/2);
  design.engines.forEach(motor=>{
-  if(quality)detailEngine(g,motor,design,thrust);
-  else drawDrive(g,motor,design,thrust);
+  if(quality)detailEngine(g,motor,engineDesign,thrust);
+  else drawDrive(g,motor,engineDesign,thrust);
  });
  g.restore();
  const pad=length*image.pad;
@@ -3206,8 +3211,9 @@ function drawCrate(state,kind,rng){
  const e=state.economy;
  if(kind==='legendary'){
   const roll=rng(),mk=roll<.58?6:roll<.82?7:roll<.96?8:9;
-  const s=addShip(state,mk);e.cores+=10;
-  return {type:'ship',shipId:s.id,name:hullRegistry.model(s).name+' · MK'+mk,resources:{cores:10}};
+  const spare=addShip(state,2+Math.floor(rng()*3)),s=addShip(state,mk);e.cores+=10;
+  return {type:'ship',shipId:s.id,name:hullRegistry.model(s).name+' · MK'+mk,rarity:'Légendaire',
+   resources:{cores:10},before:[{type:'ship',shipId:spare.id,name:hullRegistry.model(spare).name+' · MK'+spare.mk}]};
  }
  if(kind==='style'){
   const c=cosmetics[Math.floor(rng()*cosmetics.length)];
@@ -3223,7 +3229,12 @@ function drawCrate(state,kind,rng){
  const roll=rng(),mk=roll<.55?1:roll<.83?2:roll<.965?3:roll<.995?4:5;
  const s=addShip(state,mk),alloy=220+mk*45;
  state.alloy+=alloy;
- return {type:'ship',shipId:s.id,name:shipCatalog[s.mk-1].name+' · MK'+mk,resources:{alloy}};
+ const reward={type:'ship',shipId:s.id,name:hullRegistry.model(s).name+' · MK'+mk,resources:{alloy}};
+ if(rng()<.02){
+  const rare=addShip(state,6+Math.floor(rng()*4));
+  reward.after=[{type:'ship',shipId:rare.id,name:hullRegistry.model(rare).name+' · MK'+rare.mk,rarity:'Légendaire'}];
+ }
+ return reward;
 }
 
 const lootNames={ships:'Caisse de flotte',style:'Caisse cosmétique',ability:'Caisse de compétence',legendary:'Caisse légendaire'};
@@ -3857,7 +3868,11 @@ function frontBattle(ids,mission,progress,initial){
  initial.signal='Consulter le radar et engager la flotte';
  tacticalNotice(initial,'entry',rules.terrainName+' · '+rules.faction[0],3.1);
  initial.allies.forEach((u,i)=>{u.x=entry.x-Math.floor(i/5)*65;u.y=entry.y+(i%5-(Math.min(initial.allies.length,5)-1)/2)*70;});
- deployFleet(initial,patrolsByLevel[level-1]);
+ const marks=patrolsByLevel[level-1];
+ const equalFleet=rules.skirmish&&level>=4&&initial.allies.length===6;
+ const opponents=equalFleet?[...Array.from({length:Math.max(0,6-marks.length)},()=>marks[0]),...marks.slice(-6)]:marks;
+ deployFleet(initial,opponents);
+ if(equalFleet)rules.versus='6 contre 6';
  if(rules.skirmish)initial.enemyTotal=initial.foes.length;
  else if(rules.special){
   const mk=rules.kind==='target'?Math.min(9,level+1):Math.max(1,level);
@@ -4304,7 +4319,7 @@ function drawFront(g,s,k,view){
 
 function tacticalDecoration(g,s,k){
  g.lineWidth=1/k;g.strokeStyle='#d5a29925';
- g.strokeRect(1,1,s.rules.w-2,s.rules.h-2);
+ if(!s.rules.extended)g.strokeRect(1,1,s.rules.w-2,s.rules.h-2);
  g.fillStyle='#dab2aa35';
  for(let x=80;x<s.rules.w;x+=120)for(let y=76;y<s.rules.h;y+=120){
   g.fillRect(x-4,y,9,k);g.fillRect(x,y-4,k,9);
@@ -5135,14 +5150,14 @@ function launchCargoCinema(kind){
  display.hidden=$('cargo-reveal-detail').hidden=true;
  $('cargo-reveal-title').textContent='Ouverture en cours';
  const skip=$('cargo-open-start'),close=$('cargo-close');
- close.hidden=true;skip.hidden=false;skip.focus({preventScroll:true});
+ $('cargo-step').hidden=true;close.hidden=true;skip.hidden=false;skip.focus({preventScroll:true});
  const start=performance.now(),instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function finish(){
   if(run!==cargoRun||!dialog.open)return;
   dialog.dataset.phase='revealed';model.hidden=true;display.hidden=$('cargo-reveal-detail').hidden=false;
   $('cargo-reveal-title').textContent=dialog.dataset.reward;
-  $('cargo-reveal-next').hidden=!$('cargo-reveal-next').hasAttribute('href');
-  close.hidden=false;skip.hidden=true;close.focus({preventScroll:true});cargoRevealFinish=null;
+  syncCargoStep();
+  close.hidden=false;skip.hidden=true;($('cargo-step').hidden?close:$('cargo-step')).focus({preventScroll:true});cargoRevealFinish=null;
  }
  cargoRevealFinish=finish;
  if(instant){cargoAurora(kind,2);finish();return;}
@@ -5161,9 +5176,30 @@ $('cargo-reveal').addEventListener('close',()=>{
  cargoRun++;cancelAnimationFrame(cargoFrame);cargoRevealFinish=null;
 });
 
-const cargoDescriptions={ships:'Vaisseau MK1 à MK5 et alliage',style:'Peinture ou traînée',ability:'Compétence inédite parmi trois raretés',legendary:'Vaisseau MK6 à MK9 et 10 cœurs'};
+const cargoDescriptions={ships:'Alliage, vaisseau MK1 à MK5 et 2 % de chance d’un châssis légendaire supplémentaire',style:'Peinture ou traînée',ability:'Compétence inédite parmi trois raretés',legendary:'10 cœurs et deux vaisseaux, dont un légendaire MK6 à MK9'};
+let cargoCards=[],cargoIndex=0;
+function syncCargoStep(){
+ const more=cargoIndex+1<cargoCards.length,step=$('cargo-step'),link=$('cargo-reveal-next');
+ step.hidden=!more;step.textContent='Révéler la suite · '+(cargoIndex+1)+' / '+cargoCards.length;
+ link.hidden=more||!link.hasAttribute('href');
+}
 function revealCargoReward(kind,reward){
  economyUpdate('');
+ const {resources,before,after,...item}=reward;
+ cargoCards=resources?[{type:'resource',name:'Ressources récupérées',resources},...(before??[]),item,...(after??[])]:[item];
+ cargoIndex=0;
+ renderCargoCard(kind,cargoCards[0]);
+ $('cargo-reveal').showModal();launchCargoCinema(kind);
+}
+$('cargo-step').onclick=()=>{
+ if(cargoIndex+1>=cargoCards.length)return;
+ const dialog=$('cargo-reveal'),reward=cargoCards[++cargoIndex];
+ renderCargoCard(dialog.dataset.kind,reward);
+ $('cargo-reveal-title').textContent=reward.name;
+ syncCargoStep();
+ ($('cargo-step').hidden?$('cargo-close'):$('cargo-step')).focus({preventScroll:true});
+};
+function renderCargoCard(kind,reward){
  const dialog=$('cargo-reveal'),display=$('cargo-reveal-display'),next=$('cargo-reveal-next');
  dialog.dataset.kind=kind;
  $('cargo-reveal-kind').textContent=lootNames[kind];$('cargo-reveal-title').textContent=reward.name;
@@ -5185,7 +5221,6 @@ function revealCargoReward(kind,reward){
  const detail=$('cargo-reveal-detail');
  if(reward.resources)detail.replaceChildren(resourceCost(reward.resources,'','',true));
  else detail.textContent=reward.rarity??reward.cosmeticKind??'';
- dialog.showModal();launchCargoCinema(kind);
 }
 
 const stationContexts={
@@ -5623,7 +5658,7 @@ function previewEconomy(route='#hangar'){
  state.economy.cores=1400;state.economy.rawData=[0,420,360,400,0,0,0,0,0];
  state.economy.auction=null;state.economy.market={slot:-1,bought:[]};state.economy.tech=[[],[],[]];
  state.economy.passives=[0,0,0];state.economy.cosmetics=Object.fromEntries(cosmetics.map(c=>[c.id,2]));
- state.economy.crates={...state.economy.crates,ships:3,style:3,ability:2};
+ state.economy.crates={...state.economy.crates,ships:3,style:3,ability:2,legendary:2};
  for(const s of state.economy.ships)s.fitted={};
  const ship=addShip(state,3);ship.level=98;
  while(state.economy.ships.length<12)addShip(state,2);
@@ -5688,6 +5723,8 @@ function renderBriefPlan(plan){
  }));
  const lines=[];
  if(rules.extended){
+  const challenge=challengeSteps(plan.mission,fleetState);
+  if(challenge)lines.push('Prime de défi · +'+(challenge*12)+' % de ressources et +'+(challenge*4)+' médailles à la première victoire');
   const marks=foes.filter(u=>!u.relay&&u.mk).map(u=>u.mk);
   const low=Math.min(...marks),high=Math.max(...marks);
   lines.push(rules.terrainName+' · Obstacles et couloirs · O centrer l’objectif');
@@ -5697,7 +5734,7 @@ function renderBriefPlan(plan){
  if(rules.extended&&!rules.special)lines.push('H · déployer la sélection autour de la balise, coques lourdes face à l’ennemi');
  if(!rules.special)lines.push(fmt.format(rules.hold)+(rules.points?.length?' s de contrôle par balise':' s de contrôle cumulé')+(rules.waves.length?' · '+rules.waves.length+' vague'+(rules.waves.length===1?'':'s')+(rules.kind==='final'?' à repousser':''):''));
  if(rules.kind==='base')lines.push(foes.filter(u=>u.relay).length+' relais protègent le noyau');
- if(rules.skirmish)lines.push(foes.length+' vaisseaux · Neutraliser toute l’escadre');
+ if(rules.skirmish)lines.push((rules.versus??foes.length+' vaisseaux adverses')+' · Neutraliser toute l’escadre');
  else if(rules.kind==='target')lines.push('Priorité : '+priority.name);
  if(rules.kind==='intercept')lines.push('Sortie du convoi estimée dans '+Math.ceil((priority.departure??0)+gapTo(priority,rules.exit)/priority.speed)+' s');
  lines.push('Temps limite : '+formatSortieTime(rules.limit));
@@ -5821,7 +5858,7 @@ function applySortieResult(progress,result,m=operationsById.get(anchor)){
  if(m.final&&sectorProgress(p,progress).percent<100)return null;
  if(result!=='win'){
   progress.lost++;
-  progress.medals=Math.max(0,progress.medals-6-(m.level-1)*2);
+  progress.medals=Math.max(0,progress.medals-4-Math.max(0,m.level-1-challengeSteps(m,progress)));
   progress.fleet=progress.fleet.slice(0,fleetCapacity(progress));
   return null;
  }
@@ -5832,7 +5869,7 @@ function applySortieResult(progress,result,m=operationsById.get(anchor)){
  if(progress.completions[m.id]){progress.medals+=2+Math.floor(m.level/2);return null;}
  const loot=battleLoot(m,progress);
  grantCargo(progress,loot);
- const rewards=missionRewards(m,progress),medals=12+(m.level-1)*4+(m.final?30:0);
+ const rewards=missionRewards(m,progress),medals=12+(m.level-1)*4+(m.final?30:0)+challengeSteps(m,progress)*4;
  progress.completions[m.id]=true;progress.cleared=!!progress.completions[anchor];
  progress.credits+=rewards.credits;progress.alloy+=rewards.alloy;progress.economy.cores+=rewards.cores;progress.medals+=medals;
  return {...rewards,medals,loot};
