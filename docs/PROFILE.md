@@ -1,14 +1,10 @@
-# Proposition de profil GitHub
+# Profil GitHub publié
 
-Le compte ne comporte pas de dépôt homonyme `ItsSoren/ItsSoren` dans les 12 dépôts accessibles. La connexion disponible ne permet pas de créer un dépôt ni de modifier la bio ou les épingles. Aucun de ces réglages n’a donc été modifié.
+Le 5 décembre 2026, après validation de Sören, le dépôt de profil [ItsSoren/ItsSoren](https://github.com/ItsSoren/ItsSoren) a été créé et son README publié. La bio et le lien du portfolio ont également été mis à jour. La contribution personnelle reste à préciser dans chaque dépôt ; aucun pourcentage d’attribution n’est inventé.
 
-Le texte ci-dessous est prêt pour un futur README de profil. La contribution personnelle reste à préciser ; les liens des nouvelles pages deviennent disponibles après fusion de la PR du portfolio.
+Les épingles restent à régler dans l’interface GitHub : l’API disponible ne propose pas de mutation pour épingler les dépôts au profil. Sélection validée : `VR`, `Flow`, `Solo`, `ItsSoren.github.io`, `ApprentisageCPP`, `HomeWork`.
 
-Bio proposée : « Apprentissage du développement · projets web et WebXR · expérimentations assistées par IA · contributions détaillées dans les dépôts. »
-
-Épingles proposées : `VR`, `Flow`, `Solo`, `ItsSoren.github.io`, `ApprentisageCPP`, `HomeWork`. Les deux derniers représentent l’apprentissage et doivent être accompagnés d’une description de la contribution personnelle après confirmation.
-
----
+## Texte du README de profil
 
 # Sören · ItsSoren
 
