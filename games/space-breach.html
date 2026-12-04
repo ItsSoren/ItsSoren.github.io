@@ -707,6 +707,25 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 @media(max-width:850px){.market-showroom{grid-template-columns:1fr}}
 #sortie-wings [data-wing="0"],.tactical-chip[style*="--wing-tone"]{border-left:2px solid var(--wing-tone,#f1ae87)}
 #sortie-wings [data-wing="1"]{border-left:2px solid #92dbe8}
+.expedition-board{margin:14px 0 25px;border-block:1px solid #d497a443}
+.expedition-board-heading{display:flex;align-items:baseline;gap:14px;margin:0;padding:13px 0;background:none;position:static;border:0}
+.expedition-board h2{margin:0;font:650 clamp(20px,3vw,32px) var(--fil-sans);letter-spacing:.035em}
+.expedition-board-heading span{font:500 11px var(--fil-mono);color:#eab9cc}
+.expedition-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:4px 0 17px}
+.expedition-contract{display:grid;grid-template-rows:auto auto 1fr auto auto;gap:9px;min-width:0;padding:12px 13px 13px;border-inline-start:1px solid var(--exp-tone);background:radial-gradient(ellipse at 2% 1%,color-mix(in srgb,var(--exp-tone),transparent 80%),transparent 65%)}
+.expedition-contract h3{margin:0;font:650 clamp(18px,2vw,25px)/1.08 var(--fil-sans);text-shadow:1px 2px #100b10}
+.expedition-contract p,.expedition-contract small{margin:0;line-height:1.35}
+.expedition-contract small{color:#e8c3d2;font-size:12px}
+.expedition-contract .expedition-kicker{display:flex;justify-content:space-between;gap:12px;color:var(--exp-tone);letter-spacing:.07em;text-transform:uppercase;font:600 11px var(--fil-mono)}
+.expedition-contract .expedition-bonus{color:#f3d09e}
+.expedition-contract button{justify-self:start;margin-top:3px}
+.expedition-phases{display:flex;position:absolute;z-index:2;top:calc(var(--fil-edge) + 71px);left:50%;transform:translateX(-50%);align-items:center;gap:3px;max-width:60%;pointer-events:none}
+.expedition-phases span{font:600 11px/1.2 var(--fil-mono);border-block-start:1px solid #816578;color:#be9bab;background:#1a101acc;padding:6px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expedition-phases span[data-stage=current]{color:#fff3ec;border-color:var(--exp-tone);background:#452438ee}
+.expedition-phases span[data-stage=done]{color:#a1e2bb;border-color:#a1e2bb90}
+#sortie .expedition-extras{margin:4px 0 0;color:#ffdbad;font:600 11px var(--fil-mono)}
+@media(max-width:850px){.expedition-list{grid-template-columns:1fr;gap:7px}.expedition-contract{padding-block:11px}}
+@media(max-width:740px){.expedition-phases{top:116px;max-width:94%;width:max-content}.expedition-phases span{font-size:9px;padding:5px}}
 #sortie-navigation{align-items:center}
 #sortie-map[data-planning]{cursor:crosshair}
 #sortie-waypoints[aria-pressed=true],#sortie-plan-pause[aria-pressed=true],#sortie-advance[aria-pressed=true]{color:#ffe0ef;border-color:#ffc1df;background:#62324e}
@@ -762,6 +781,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
     <section><h2>Campagne</h2><strong id="conquest-total"></strong><p id="campaign-record"></p></section>
     <section><h2>Objectif de l’heure</h2><p id="hourly-objective"></p><progress id="hourly-meter" max="2" value="0" aria-label="Objectif horaire"></progress><p id="hourly-reward"></p><button id="hourly-claim" class="economy-button" type="button">Récupérer la prime</button><p id="hourly-timer"></p></section>
    </div>
+   <section class="expedition-board" aria-labelledby="expedition-title"><div class="expedition-board-heading"><h2 id="expedition-title">Expéditions</h2><span id="expedition-total"></span></div><div class="expedition-list" id="expedition-list"></div></section>
    <section id="campaign-history" hidden><div class="station-section-head"><h2>Dernières opérations</h2></div><div id="campaign-sorties"></div></section>
    <div class="station-section-head"><h2>Secteurs <span id="sector-count"></span></h2><div class="conquest-tools"><input id="sector-lookup" type="search" placeholder="Planète ou secteur" aria-label="Rechercher un secteur"><label for="sector-filter">Afficher <select id="sector-filter" class="economy-select"><option value="all">Tous les secteurs</option><option value="started">En cours</option><option value="bonus">Finale disponible</option><option value="done">Maîtrisés à 200 %</option></select></label><label for="sector-sort">Trier <select id="sector-sort" class="economy-select"><option value="sector">N° de secteur</option><option value="name">Nom A–Z</option><option value="hard">Difficulté décroissante</option><option value="easy">Difficulté croissante</option><option value="progress">Progression décroissante</option></select></label></div></div>
    <div id="campaign-sectors"></div>
@@ -818,7 +838,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <dialog id="debug-console" aria-labelledby="debug-title">
 <h2 id="debug-title">Tests de SPACE BREACH</h2><p id="debug-context"></p>
 <div class="debug-grid"><button id="debug-hull-gallery" type="button">Comparer les 9 châssis</button><button id="debug-hull-formation" type="button">Formation MK1–MK9</button><button id="debug-station-check" type="button">Vérifier l’arbre de recherche</button><button id="debug-station-tech" type="button">Ouvrir Tech en mode test</button><button id="debug-tech-forks" type="button">Tester les bifurcations Tech</button><button id="debug-station-market" type="button">Ouvrir la Boutique en mode test</button><button id="debug-combat-lab" type="button">Ouvrir le banc de tir</button><button id="debug-briefing" type="button">Simuler le briefing de Brèche rouge</button><button id="debug-combat-check" type="button">Vérifier les combats</button><button id="debug-economy" type="button">Vérifier l’économie</button><button id="debug-economy-preview" type="button">Bac à sable · crédits et cosmétiques</button><button id="debug-economy-exit" type="button" hidden>Quitter l’atelier test</button><button id="debug-campaign" type="button">Vérifier la campagne</button><button id="debug-campaign-cargo" type="button">Tester les récompenses de campagne</button><button id="debug-final-review" type="button">Vérifier le lot 10</button><button id="debug-elite" type="button">Simuler la finale 9/6 de Fournaise</button><button id="debug-cargo-check" type="button">Vérifier le butin et la prime horaire</button><button id="debug-sector-partial" type="button">Aurore · 1 mission réussie</button><button id="debug-sector-100" type="button">Aurore à 100 %</button><button id="debug-fournaise" type="button">Fournaise à 100 %</button><button id="debug-sector-200" type="button">Aurore à 200 %</button><button id="clear-campaign-preview" type="button" hidden>Quitter la prévisualisation</button>
-<button type="button" id="debug-tow">Tester le remorquage</button><button type="button" id="debug-extraction">Tester l’extraction</button><button type="button" id="debug-wings">Tester le 6 contre 6</button><button id="debug-launch" type="button">Lancer le combat test</button><button id="debug-matrix" type="button">Vérifier les 7 flottes de départ</button>
+<button type="button" data-debug-expedition="courrier-du-givre">Tester Le Courrier du givre</button><button type="button" data-debug-expedition="douane-noire">Tester La Douane noire</button><button type="button" data-debug-expedition="eclipse-de-fournaise">Tester L’Éclipse de Fournaise</button><button type="button" id="debug-tow">Tester le remorquage</button><button type="button" id="debug-extraction">Tester l’extraction</button><button type="button" id="debug-wings">Tester le 6 contre 6</button><button id="debug-launch" type="button">Lancer le combat test</button><button id="debug-matrix" type="button">Vérifier les 7 flottes de départ</button>
 <button id="debug-win" type="button">Simuler une victoire</button><button id="debug-lose" type="button">Simuler une défaite</button>
 <button id="debug-save" type="button">Vérifier la sauvegarde</button>
 </div><pre id="debug-output" aria-live="polite"></pre>
@@ -834,6 +854,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
  <section class="tactical-orders" aria-label="Ordres"><div class="tactical-overline">FLOTTE <span id="sortie-count"></span></div><div id="sortie-unit-strip"></div><div class="tactical-actions"><button id="sortie-all" type="button">Toute la flotte <kbd>A</kbd></button><button id="sortie-relay" type="button">Aller à la balise</button><button id="sortie-hold" type="button" hidden>Tenir la balise <kbd>H</kbd></button><button type="button" id="salvage-quit" hidden>Rentrer avec la victoire</button></div><div class="tactical-actions" id="sortie-wings"><button id="form-sortie-wings" type="button">Former deux escadrilles</button><button data-wing="0" type="button" title="Maj + 1 pour affecter la sélection">Escadrille A <kbd>1</kbd></button><button data-wing="1" type="button" title="Maj + 2 pour affecter la sélection">Escadrille B <kbd>2</kbd></button></div><div class="tactical-actions" id="sortie-navigation"><button id="sortie-waypoints" type="button" aria-pressed="false" title="Une fois activé, clique sur le terrain pour ajouter une étape. Maj + clic droit fonctionne aussi sur le radar.">Tracer le trajet</button><button id="sortie-stop" type="button" title="Annuler les ordres des vaisseaux sélectionnés">Stop <kbd>S</kbd></button><button id="sortie-plan-pause" type="button" aria-pressed="false" title="Figer le combat et continuer à donner des ordres (P)">Pause tactique <kbd>P</kbd></button><button id="sortie-advance" type="button" aria-pressed="false" title="Les prochains ordres de déplacement engageront les cibles visibles en chemin (V)">Avance tactique <kbd>V</kbd></button><span id="sortie-waypoint-count"></span></div></section>
  <section class="tactical-protocol" aria-label="Compétence embarquée"><button id="sortie-protocol" type="button"><span id="protocol-mark"></span><strong id="protocol-name"></strong><span id="protocol-charge"></span><kbd>E</kbd></button><div id="protocol-hint"></div></section>
 </div>
+<div id="expedition-phases" class="expedition-phases" aria-label="Phases de l’expédition" hidden></div>
 <aside id="tactical-notice" class="tactical-notice" role="status" hidden><strong></strong><span></span></aside>
 <div id="sortie-end" hidden><article role="dialog" aria-labelledby="sortie-title"><h2 id="sortie-title"></h2><p id="sortie-summary"></p><p id="sortie-loot" hidden></p><p id="sortie-debrief-note" hidden></p><dl id="sortie-stats" class="post-op-stats" hidden></dl><button id="sortie-conquests" hidden>Ouvrir Conquêtes</button><button id="sortie-hangar" hidden>Retour au Hangar</button><button id="salvage-pursue" type="button" hidden>Extraire la soute · 45 s</button><button id="salvage-return" type="button" hidden>Rentrer avec la victoire</button><button id="sortie-resume">Reprendre</button><button id="sortie-retry">Rejouer</button><button id="sortie-back">Retour à la carte</button></article></div>
 </section>
@@ -966,6 +987,31 @@ for(const p of planets){
   return op;
  });
 }
+const expeditionBriefs=[
+ {id:'courrier-du-givre',name:'Le Courrier du givre',planet:'Borée',level:2,limit:320,theme:'#8bdde6',
+  objective:'Réveille deux balises, escorte les navettes civiles et sécurise leur départ.',
+  stages:['Échos de détresse','Escorte civile','Fenêtre de départ'],
+  brief:'Reste dans le rayon des balises pour charger leur signal. Maintiens un vaisseau près des navettes pour les faire avancer, puis tiens la zone de départ.',
+  bonus:'Évacuer les deux navettes',cargo:'ships',premium:'style'},
+ {id:'douane-noire',name:'La Douane noire',planet:'Jasper',level:4,limit:360,theme:'#efad7b',
+  objective:'Coupe les relais, neutralise le poste de contrôle et transmets ses archives.',
+  stages:['Relais de brouillage','La porte noire','Transmission'],
+  brief:'Deux relais couvrent des approches différentes. Une fois les deux détruits, le poste se dévoile. Reste dans la zone de transmission pendant la contre-attaque.',
+  bonus:'Terminer avec toute la flotte',cargo:'ability',premium:'ships',previous:'courrier-du-givre'},
+ {id:'eclipse-de-fournaise',name:'L’Éclipse de Fournaise',planet:'Fournaise',level:6,limit:390,theme:'#f29bd7',
+  objective:'Synchronise deux verrous, intercepte un amiral en fuite et sécurise le couloir.',
+  stages:['Verrouillage simultané','La fuite de l’amiral','Dernière relève'],
+  brief:'Tiens les deux verrous en même temps avec au moins deux vaisseaux. Coupe la fuite du vaisseau amiral, puis repousse les renforts pour sécuriser le couloir.',
+  bonus:'Stopper l’amiral avant la moitié de sa fuite',cargo:'legendary',premium:'ability',previous:'douane-noire'}
+];
+const expeditions=[];
+for(const data of expeditionBriefs){
+ const p=planets.find(world=>world.name===data.planet)||planets.find(world=>normalizeSectorTerm(world.name)===normalizeSectorTerm(data.planet));
+ if(!p)throw Error('Secteur d’expédition introuvable : '+data.planet);
+ const m={...data,sector:p.sector,kind:'expedition',distance:p.diameter/kmPerUnit*9.8,phase:2.4,period:352000};
+ p.operations.splice(p.regularCount,0,m);
+ expeditions.push(m);
+}
 const operationsById=new Map(planets.flatMap(p=>p.operations.map(m=>[m.id,m])));
 const ranks=[
  {name:'Cadet',medals:0,power:1,reward:1,capacity:3},{name:'Enseigne',medals:40,power:1.06,reward:1.08,capacity:4},
@@ -992,14 +1038,20 @@ function sectorTone(progress){
 }
 function mapProgress(p){return sectorProgress(p,previewSector?.sector===p.sector?previewSector.state:fleetState);}
 function mapDone(m){return !!(previewSector?.sector===m.sector?previewSector.state:fleetState).completions[m.id];}
-function lockedOperation(p,m){return m.final&&mapProgress(p).percent<100;}
+function expeditionLocked(m,state){
+ return m.kind==='expedition'&&!!m.previous&&!state.completions[m.previous];
+}
+function lockedOperation(p,m){
+ const state=previewSector?.sector===p.sector?previewSector.state:fleetState;
+ return expeditionLocked(m,state)||m.final&&mapProgress(p).percent<100;
+}
 function challengeSteps(m,state){
  const suggested=[1,2,3,5,6][ranks.indexOf(rankOf(state))]??1;
  return Math.min(3,Math.max(0,m.level-suggested));
 }
 function missionRewards(m,state){
  if(m.id===anchor)return {credits:12000,alloy:1200,cores:3};
- const multiplier=rankOf(state).reward*(m.final?2:1)*(1+challengeSteps(m,state)*.12);
+ const multiplier=rankOf(state).reward*(m.final?2:m.kind==='expedition'?1.5:1)*(1+challengeSteps(m,state)*.12);
  return {credits:Math.round((9000+m.level*4500)*multiplier),alloy:Math.round((850+m.level*350)*multiplier),cores:Math.round((1+m.level*2)*multiplier)};
 }
 
@@ -1733,7 +1785,8 @@ function drawMissionMarkers(now){
     g.save();g.beginPath();g.ellipse(px,py,orbit,orbit*.54,-.423,0,TAU);
     g.lineWidth=.7;g.setLineDash([4,4]);g.strokeStyle=active?'#f1a38360':'#f1a38329';g.stroke();g.restore();
    }
-   if(m.final)bonusMarker(x,y,active?9:7,active||hovered);else missionDiamond(x,y,active?7:5.3,active||hovered);
+   if(m.kind==='expedition')expeditionMarkerIcon(x,y,active?8:6,m.theme,active||hovered);
+    else if(m.final)bonusMarker(x,y,active?9:7,active||hovered);else missionDiamond(x,y,active?7:5.3,active||hovered);
    if(active||hovered){
     g.font='600 12px Consolas, monospace';g.textAlign='center';g.textBaseline='middle';
     g.strokeStyle='#100b0b';g.lineWidth=3;g.fillStyle='#ffd6c1';
@@ -1742,6 +1795,12 @@ function drawMissionMarkers(now){
    missionTargets.push({p,m,x,y,r:active||m.final?13:10});
   }
  }
+}
+function expeditionMarkerIcon(x,y,r,color,active){
+ g.save();g.translate(x,y);g.strokeStyle=color;g.lineWidth=1.3;
+ g.beginPath();g.arc(0,0,r,0,TAU);g.stroke();
+ g.fillStyle=color+(active?'46':'25');g.fill();
+ g.rotate(Math.PI/4);g.strokeRect(-r*.31,-r*.31,r*.62,r*.62);g.restore();
 }
 function bonusMarker(x,y,r,active){
  g.save();g.translate(x,y);g.beginPath();
@@ -1933,7 +1992,7 @@ function open(p){
  $('planet-missions').hidden=!p.operations.length;
  $('mission-list').replaceChildren(...p.operations.filter(m=>!lockedOperation(p,m)).map(m=>{
   const button=document.createElement('button'),level=document.createElement('span');
-  button.type='button';button.dataset.mission=m.id;level.textContent=(mapDone(m)?'✓ · ':'')+(m.final?'Bonus · ':'')+m.level+'/6';
+  button.type='button';button.dataset.mission=m.id;level.textContent=(mapDone(m)?'✓ · ':'')+(m.final?'Bonus · ':m.kind==='expedition'?'Expédition · ':'')+m.level+'/6';
   button.append(m.name,level);button.onclick=()=>focusMission(p,m);return button;
  }));
  schedule();
@@ -3268,6 +3327,7 @@ function drawCrate(state,kind,rng){
 
 const lootNames={ships:'Caisse de flotte',style:'Caisse cosmétique',ability:'Caisse de compétence',legendary:'Caisse légendaire'};
 function battleLoot(m,state){
+ if(m.kind==='expedition')return {[m.cargo]:1};
  const rank=rankOf(state),loot={};
  if(rank.name==='Amiral'&&m.level>=6){
   loot.legendary=1;loot.ships=1;
@@ -3341,7 +3401,7 @@ function renderCargo(){
  }));
 }
 function campaignLootChecks(){
- const own=freshFleet(),mission=[...operationsById.values()].find(m=>!m.final&&m.level===6);
+ const own=freshFleet(),mission=[...operationsById.values()].find(m=>!m.final&&m.level===6&&m.kind!=='expedition');
  const basic=Object.keys(battleLoot(mission,own)).length===0;
  own.medals=500;
  const first=applySortieResult(own,'win',mission);
@@ -3350,7 +3410,9 @@ function campaignLootChecks(){
  const replay=!applySortieResult(own,'win',mission)&&own.credits===balance&&own.medals>medals&&own.economy.crates.legendary===1;
  const oldCores=own.economy.cores,legend=openCargo(own,'legendary',()=>.99);
  const drawn=legend&&own.economy.ships.at(-1).mk===9&&own.economy.cores===oldCores+10&&!openCargo(own,'legendary');
- own.hourly={...emptyHour(),wins:2,types:['capture','base']};
+ const slot=hourSlot();
+ const types=slot%4===3?['intercept','base']:['capture','defend'];
+ own.hourly={...emptyHour(slot),wins:2,types};
  const claimed=!!claimHourly(own)&&!claimHourly(own)&&!claimHourly(own,hourSlot()-1);
  debugNotice([
   [basic&&first&&stored,'Butin de niveau 6 au rang Amiral.'],[replay,'Rejeu avec médailles, sans second butin.'],
@@ -3447,7 +3509,7 @@ const hostile={name:'Éclaireur hostile',color:'#f28b79',shape:1,hp:128,shield:2
 const hourSlot=()=>Math.floor(Date.now()/3600000);
 const emptyHour=(slot=hourSlot())=>({slot,wins:0,types:[],claimed:false});
 const campaignLogLimit=8;
-const freshFleet=()=>({sortieHistory:[],economy:emptyEconomy(),fleet:fleetModels.map(m=>m.id),credits:0,alloy:0,won:0,lost:0,medals:0,completions:{},salvaged:{},hourly:emptyHour(),legacyClear:[],cleared:false});
+const freshFleet=()=>({sortieHistory:[],economy:emptyEconomy(),fleet:fleetModels.map(m=>m.id),credits:0,alloy:0,won:0,lost:0,medals:0,completions:{},salvaged:{},expeditionBonuses:{},hourly:emptyHour(),legacyClear:[],cleared:false});
 function fleetSave(){
  const baseline=freshFleet();
  try{
@@ -3460,13 +3522,14 @@ function fleetSave(){
   const completions=Object.fromEntries(Object.entries(raw?.completions??{}).filter(([id,done])=>done===true&&operationsById.has(id)));
   if(raw?.cleared===true)completions[anchor]=true;
   const salvaged=Object.fromEntries(Object.entries(raw?.salvaged??{}).filter(([id,done])=>done===true&&completions[id]&&operationsById.get(id)?.kind==='intercept'));
+  const expeditionBonuses=Object.fromEntries(expeditions.filter(m=>completions[m.id]&&raw?.expeditionBonuses?.[m.id]===true).map(m=>[m.id,true]));
   const legacyClear=Array.isArray(raw?.legacyClear)
    ?[...new Set(raw.legacyClear.filter(sector=>planets.some(p=>p.sector===sector)))]
    :planets.filter(p=>p.regularCount>p.formerRegularCount&&p.operations.slice(0,p.formerRegularCount).every(m=>completions[m.id])).map(p=>p.sector);
-  const slot=hourSlot(),hourly=raw?.hourly?.slot===slot?{slot,wins:count(raw.hourly.wins),claimed:raw.hourly.claimed===true,types:Array.isArray(raw.hourly.types)?[...new Set(raw.hourly.types.filter(k=>missionTypes.some(t=>t.kind===k)||k==='final'))]:[]}:emptyHour(slot);
+  const slot=hourSlot(),hourly=raw?.hourly?.slot===slot?{slot,wins:count(raw.hourly.wins),claimed:raw.hourly.claimed===true,types:Array.isArray(raw.hourly.types)?[...new Set(raw.hourly.types.filter(k=>missionTypes.some(t=>t.kind===k)||k==='final'||k==='expedition'))]:[]}:emptyHour(slot);
   const won=count(raw?.won),lost=count(raw?.lost);
   const medals=raw?.medals===undefined?Math.max(0,won*12-lost*6):count(raw.medals);
-  return {sortieHistory:readCampaignLog(raw?.sortieHistory),economy,fleet:fleet.length?fleet.slice(0,fleetCapacity({medals})):[available[0].id],credits:count(raw?.credits),alloy:count(raw?.alloy),won,lost,medals,completions,salvaged,hourly,legacyClear,cleared:!!completions[anchor]};
+  return {sortieHistory:readCampaignLog(raw?.sortieHistory),economy,fleet:fleet.length?fleet.slice(0,fleetCapacity({medals})):[available[0].id],credits:count(raw?.credits),alloy:count(raw?.alloy),won,lost,medals,completions,salvaged,expeditionBonuses,hourly,legacyClear,cleared:!!completions[anchor]};
  }catch{return baseline;}
 }
 let fleetState=fleetSave(),persistent=true;
@@ -3617,7 +3680,7 @@ function impactFraction(x,y,dx,dy,u,r){
 }
 function flyBolts(s,dt){
  for(const b of s.shots){
-  const enemies=b.side?s.allies:s.foes;
+  const enemies=b.side?expeditionParticipants(s):s.foes;
   if(b.turn){
    // The launch lock is valid immediately. Reacquisition is local to the sensor.
    if(!b.target||!alive(b.target)||b.hit.has(b.target))b.target=nearest(enemies.filter(u=>!b.hit.has(u)),b,b.sensor);
@@ -3764,7 +3827,7 @@ function plotSortieRoutes(g,s,k,x=unit=>unit.x,y=unit=>unit.y){
  for(const u of active){
   const first=u.order.target??u.order;
   const selected=s.selection.has(u);
-  const color=u.wing!==undefined?wingColor(u):u.order.target?'#ffab89':'#aeefd0';
+  const color=u.order.escort?'#a5e8cf':u.wing!==undefined?wingColor(u):u.order.target?'#ffab89':'#aeefd0';
   const displayKey=u.order.command??u;
   g.setLineDash([6/k,4/k]);g.strokeStyle=color+(selected?'cb':'72');
   g.beginPath();g.moveTo(x(u),y(u));
@@ -3780,7 +3843,7 @@ function plotSortieRoutes(g,s,k,x=unit=>unit.x,y=unit=>unit.y){
   let origin=first;
   for(const [i,order] of u.orders.entries()){
    const p=order.target??order;
-   if(order.target&&!alive(order.target))continue;
+   if(invalidTacticalTarget(order))continue;
    const lane=order.preview??[p];
    g.setLineDash([2/k,5/k]);g.strokeStyle=color+'84';
    g.beginPath();g.moveTo(x(origin),y(origin));
@@ -3888,6 +3951,7 @@ function tickSalvage(s){
  s.signal=e.carrier?'Soute par '+e.carrier.name+' · Rejoindre la sortie':'Soute repérée · Rejoindre l’épave';
 }
 function operationObjective(s){
+ if(s.expedition)return expeditionMarker(s);
  if(s.extraction?.phase==='active')return s.extraction.carrier?s.extraction.exit:s.extraction.cargo;
  if(s.tow)return s.tow.carrier?s.tow.exit:s.tow.drop;
  return s.priority&&alive(s.priority)?s.priority:s.rules.base;
@@ -3903,6 +3967,270 @@ function drawSpecialMarkers(g,s,k){
  g.setLineDash([]);g.strokeStyle='#ffd2a5';g.strokeRect(item.x-9,item.y-9,18,18);
  g.fillStyle='#ffddb7';g.fillText(tow?'BALISE':'SOUTE',item.x,item.y-36);
  g.restore();
+}
+
+const expeditionColors={safe:'#a5e8cf',hot:'#f1a383',gold:'#f7d29a'};
+function expeditionPoint(s,x,y,label,radius=116){
+ const r=s.rules,p=clearPoint(r,{x:r.w*x,y:r.h*y},radius+28);
+ return {...p,radius,label,value:0};
+}
+function expeditionGrid(s){
+ const m=s.mission,site=(x,y,label,radius)=>expeditionPoint(s,x,y,label,radius);
+ if(m.id==='courrier-du-givre')return {
+  scans:[site(.278,.27,'Écho nord'),site(.285,.55,'Écho sud')],
+  berth:site(.385,.41,'Point de rendez-vous'),gate:site(.635,.63,'Couloir de départ',145)
+ };
+ if(m.id==='douane-noire')return {
+  relays:[site(.31,.28,'Brouilleur nord'),site(.40,.69,'Brouilleur sud')],
+  station:site(.60,.52,'Poste de contrôle'),gate:site(.642,.34,'Antenne d’archives',146)
+ };
+ return {
+  locks:[site(.383,.28,'Verrou boréal'),site(.419,.71,'Verrou austral')],
+  origin:site(.61,.47,'Quai amiral'),exit:site(.91,.28,'Sortie amirale'),gate:site(.76,.60,'Couloir de relève',161)
+ };
+}
+function startExpedition(s){
+ s.rules.hold=100;s.rules.limit=s.mission.limit;s.rules.special=true;
+ s.expedition={index:0,stageAt:0,progress:0,ships:[],waves:0,targets:[],hostiles:[],grid:expeditionGrid(s),bonus:false};
+ startExpeditionStage(s);
+ return s;
+}
+function expeditionStage(s){
+ return ({
+  'courrier-du-givre':['scan','escort','hold'],
+  'douane-noire':['relays','station','hold'],
+  'eclipse-de-fournaise':['locks','escape','hold']
+ })[s.mission.id][s.expedition.index];
+}
+function expeditionThreat(s,marks,point,side,distance){
+ const e=s.expedition,r=s.rules,serial=++e.waves;
+ const west=side==='ouest',north=side==='nord',horizontal=west||side==='est';
+ const p=horizontal?{x:clamp(point.x+(west?-distance:distance),78,r.w-78),y:point.y}:
+  {x:point.x,y:clamp(point.y+(north?-distance:distance),85,r.h-85)};
+ const letter=side.slice(0,1).toUpperCase()+side.slice(1);
+ for(const [i,mk] of marks.entries()){
+  const gap=(i-(marks.length-1)/2)*84;
+  const spawn=clearPoint(r,{x:p.x+(horizontal?-i*48:gap),y:p.y+(horizontal?gap:i*44)},48);
+  const u=fleetOpponent(s,mk,i,spawn.x,spawn.y,serial);
+  u.patrol=point;u.raidTransport=expeditionStage(s)==='escort'&&i<2;u.name=s.rules.faction[0]+' · MK'+mk;
+  s.foes.push(u);e.hostiles.push(u);
+ }
+ const edge={x:clamp(p.x,0,r.w),y:clamp(p.y,0,r.h)};
+ e.approach={...edge,until:s.time+5,label:letter};
+ tacticalNotice(s,'incoming','Contact '+side+' · '+marks.length+' signatures',4.4);
+}
+function expeditionTarget(s,p,mk,type){
+ const u=fleetOpponent(s,mk,80+s.expedition.targets.length,p.x,p.y,30+s.expedition.index);
+ u.objective=type;u.name=p.label;
+ if(type==='intercept'){
+  u.hp=u.hpMax=Math.round(u.hpMax*1.17);u.speed=51;u.headingOut=true;
+  const exit=s.expedition.grid.exit;
+  const route=findLane(s.rules,u,exit);u.departure=s.time+6;
+  u.escapeLength=route.reduce((n,node,i)=>n+gapTo(node,route[i-1]??p),0);
+ }else u.speed=0;
+ if(type==='relay'){u.hp=u.hpMax=Math.round(u.hpMax*.52);u.shield=u.shieldMax=Math.round(u.shieldMax*.5);}
+ s.foes.push(u);return u;
+}
+function expeditionFreighter(s,p,i){
+ const pos=clearPoint(s.rules,{x:p.x-12,y:p.y+(i===0?-68:68)},45);
+ const u=ship({...hostile,name:i===0?'Navette Iris':'Navette Aube',color:'#9addce',paint:'#9addce',mk:2,shape:2,
+  hullSeed:hullRegistry.seedFor(s.mission.id+'|navette|'+i),hp:380,shield:65,range:0,speed:i===0?94:83,damage:0},0,pos.x,pos.y);
+ u.transport=true;u.dir=0;return u;
+}
+function expeditionParticipants(s){
+ const ships=s.expedition?.ships;
+ return ships?.length?s.allies.concat(ships.filter(u=>!u.evacuated)):s.allies;
+}
+function startExpeditionStage(s){
+ const e=s.expedition,g=e.grid,stage=expeditionStage(s);
+ e.stageAt=s.time;e.progress=0;e.targets=[];e.stageWaves=0;e.stageKills=0;e.approach=null;
+ s.priority=null;s.hold=e.index/s.mission.stages.length*100;
+ if(stage==='scan'){
+  expeditionThreat(s,[1],g.scans[1],'est',860);
+ }else if(stage==='escort'){
+  e.ships=[expeditionFreighter(s,g.berth,0),expeditionFreighter(s,g.berth,1)];
+  e.ships.forEach((u,i)=>{
+   u.destination=clearPoint(s.rules,{x:g.gate.x-38,y:g.gate.y+(i===0?-65:65)},42);
+   const path=findLane(s.rules,u,u.destination);
+   u.trip=path.reduce((n,p,j)=>n+gapTo(path[j-1]??u,p),0);
+  });
+  const intercept=expeditionPoint(s,.525,.53,'Intersection');
+  expeditionThreat(s,[1,2],intercept,'nord',730);
+ }else if(stage==='relays'){
+  e.targets=g.relays.map(p=>expeditionTarget(s,p,2,'relay'));
+  expeditionThreat(s,[2,3],g.relays[1],'est',760);
+ }else if(stage==='station'){
+  s.priority=expeditionTarget(s,g.station,4,'base');e.targets=[s.priority];
+  expeditionThreat(s,[3,3],g.station,'est',860);
+ }else if(stage==='locks'){
+  expeditionThreat(s,[2,3,3],g.locks[0],'est',870);
+  expeditionThreat(s,[2,3],g.locks[1],'sud',710);
+ }else if(stage==='escape'){
+  s.rules.exit=g.exit;s.priority=expeditionTarget(s,g.origin,6,'intercept');e.targets=[s.priority];
+  expeditionThreat(s,[3,4],g.origin,'est',730);
+ }else if(stage==='hold'){
+  const level=s.mission.level;
+  expeditionThreat(s,level===2?[1,1]:level===4?[2,3]:[3,4,4],g.gate,'est',900);
+ }
+ s.signal=s.mission.stages[e.index];
+ tacticalNotice(s,'relay',s.mission.stages[e.index]+' · phase '+(e.index+1)+' / '+s.mission.stages.length,3.8);
+}
+function expeditionPresence(s,p){
+ const inside=u=>alive(u)&&gapTo(u,p)<=p.radius;
+ return {player:s.allies.some(inside),hostile:s.foes.some(inside)};
+}
+function expeditionCapture(s,p,dt){
+ const control=expeditionPresence(s,p);
+ if(control.player&&!control.hostile)p.value+=dt;
+ return control;
+}
+function tickExpeditionTransport(s,u,dt){
+ if(!alive(u)||u.evacuated)return;
+ u.escorted=s.allies.some(v=>alive(v)&&gapTo(u,v)<280);
+ if(!u.escorted)return;
+ const p=routeGoal(s,u,u.destination);
+ if(!p)return;
+ const d=gapTo(u,p);
+ if(gapTo(u,u.destination)<35){u.evacuated=true;u.moving=false;return;}
+ if(d<.01)return;
+ const speed=Math.min(d,u.speed*dt),to={x:u.x+(p.x-u.x)*speed/d,y:u.y+(p.y-u.y)*speed/d};
+ if(clearLane(s.rules,u,to,15)){
+  const a=Math.atan2(p.y-u.y,p.x-u.x),delta=Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir));
+  u.dir+=clamp(delta,-4*dt,4*dt);
+  u.x=to.x;u.y=to.y;u.moving=true;u.travelled=(u.travelled??0)+speed;
+ }
+}
+function completeExpeditionStage(s){
+ const e=s.expedition;
+ e.index++;
+ if(e.index<s.mission.stages.length)startExpeditionStage(s);
+ else{
+  if(s.mission.id==='douane-noire')e.bonus=s.allies.every(alive);
+  s.hold=s.rules.hold;s.signal='Exfiltration confirmée';s.result='win';
+ }
+}
+function tickExpedition(s,dt){
+ const e=s.expedition,g=e.grid,stage=expeditionStage(s);
+ if(!s.allies.some(alive)||s.time>=s.rules.limit){
+  s.result='loss';s.reason=s.allies.some(alive)?'Fenêtre d’expédition écoulée.':'La flotte a été neutralisée.';return;
+ }
+ if(stage==='scan'){
+  for(const p of g.scans){expeditionCapture(s,p,dt);p.value=Math.min(p.value,4);}
+  e.progress=g.scans.reduce((sum,p)=>sum+p.value,0)/8;
+  s.signal='Balises captées · '+g.scans.filter(p=>p.value>=4).length+' / 2';
+  if(e.progress>=1)completeExpeditionStage(s);
+ }else if(stage==='escort'){
+  for(const u of e.ships){u.moving=false;tickExpeditionTransport(s,u,dt);}
+  const escaped=e.ships.filter(u=>u.evacuated).length,active=e.ships.filter(u=>alive(u)&&!u.evacuated);
+  e.progress=(escaped+active.reduce((sum,u)=>sum+clamp((u.travelled??0)/Math.max(1,u.trip),0,.95),0))/Math.max(1,escaped+active.length);
+  s.signal=escaped+' / 2 navettes au quai · '+(active.some(u=>!u.escorted)?'Escorte en attente':'Couloir d’évacuation');
+  if(!active.length){
+   if(!escaped){s.result='loss';s.reason='Les deux navettes ont été détruites.';return;}
+   e.bonus=escaped===2;completeExpeditionStage(s);
+  }else if(!e.stageWaves&&e.progress>=.48){
+   e.stageWaves=1;expeditionThreat(s,[1,1],active[0],'sud',850);
+  }
+ }else if(stage==='locks'){
+  const states=g.locks.map(p=>expeditionPresence(s,p));
+  const held=states.every(c=>c.player&&!c.hostile);
+  for(const [i,p] of g.locks.entries())p.online=states[i].player&&!states[i].hostile;
+  e.progress=clamp(e.progress+dt*(held?1/8:-1/16),0,1);
+  s.signal=(held?'Synchronisation':'Deux verrous à tenir')+' · '+states.filter(c=>c.player&&!c.hostile).length+' / 2';
+  if(e.progress>=1)completeExpeditionStage(s);
+ }else if(stage==='relays'||stage==='station'||stage==='escape'){
+  e.progress=e.targets.reduce((sum,u)=>sum+1-(u.hp+u.shield)/(u.hpMax+u.shieldMax),0)/e.targets.length;
+  const live=e.targets.filter(alive).length;
+  s.signal=stage==='escape'?'L’amiral rejoint le couloir de fuite':stage==='station'?'Blindage ouvert · Neutraliser le poste':live+' brouilleur'+(live>1?'s':'')+' en activité';
+  if(!live){
+   if(stage==='escape')e.bonus=(s.priority.fleeDistance??0)<s.priority.escapeLength*.5;
+   completeExpeditionStage(s);
+  }else if(stage==='escape'&&gapTo(s.priority,g.exit)<25){
+   s.result='loss';s.reason='Le vaisseau amiral a franchi le couloir de fuite.';return;
+  }
+ }else if(stage==='hold'){
+  const duration=s.mission.level===2?9:s.mission.level===4?15:19;
+  const control=expeditionCapture(s,g.gate,dt);
+  const reinforcement=s.mission.level>=4;
+  if(reinforcement&&!e.stageWaves&&g.gate.value>=duration*.35){
+   e.stageWaves=1;
+   expeditionThreat(s,s.mission.level===4?[2,2]:[3,4,5],g.gate,'sud',860);
+  }
+  const live=e.hostiles.filter(u=>u.patrol===g.gate&&alive(u)).length;
+  const ready=g.gate.value>=duration;
+  s.signal=control.hostile?'Zone contestée':ready&&live?live+' contacts autour du couloir':!control.player?'Rejoindre '+g.gate.label:'Canal dégagé · '+Math.min(100,Math.floor(g.gate.value/duration*100))+' %';
+  e.progress=clamp(g.gate.value/duration,0,live ? .98 : 1);
+  if(ready&&(!reinforcement||!live))completeExpeditionStage(s);
+ }
+ if(!s.result)s.hold=(e.index+e.progress)/s.mission.stages.length*s.rules.hold;
+}
+
+function expeditionMapSites(s){
+ const e=s.expedition,g=e.grid,stage=expeditionStage(s),theme=s.mission.theme;
+ if(stage==='scan')return g.scans.map(p=>({p,color:p.value>=4?expeditionColors.safe:theme,progress:p.value/4}));
+ if(stage==='locks')return g.locks.map(p=>({p,color:p.online?expeditionColors.safe:theme,progress:p.online?e.progress:0}));
+ if(stage==='escort'||stage==='hold')return [{p:g.gate,color:expeditionColors.safe,progress:stage==='hold'?e.progress:0}];
+ if(stage==='escape')return [{p:g.exit,color:expeditionColors.hot}];
+ return [];
+}
+function expeditionMarker(s){
+ const e=s.expedition,stage=expeditionStage(s),g=e.grid;
+ if(stage==='scan')return g.scans.find(p=>p.value<4)??g.scans[0];
+ if(stage==='locks')return g.locks.find(p=>!p.online)??g.locks[0];
+ if(stage==='escort')return e.ships.find(u=>alive(u)&&!u.evacuated)??g.gate;
+ if(stage==='hold')return g.gate;
+ return e.targets.find(alive)??g.gate;
+}
+function drawExpeditionWorld(g,s,k,view){
+ if(!s.expedition)return;
+ const e=s.expedition,stage=expeditionStage(s);
+ g.save();g.textAlign='center';g.textBaseline='middle';
+ g.font='600 '+Math.max(14,11/k)+'px Consolas,monospace';g.lineWidth=1/k;
+ for(const {p,color,progress} of expeditionMapSites(s)){
+  if(p.x*k+view.l<-(p.radius*k+90)||p.x*k+view.l>view.width+(p.radius*k+90)||
+     p.y*k+view.t<-(p.radius*k+90)||p.y*k+view.t>view.height+(p.radius*k+90))continue;
+  const glow=g.createRadialGradient(p.x,p.y,5,p.x,p.y,p.radius);
+  glow.addColorStop(0,color+'2a');glow.addColorStop(1,color+'03');
+  g.fillStyle=glow;g.beginPath();g.arc(p.x,p.y,p.radius,0,TAU);g.fill();
+  g.setLineDash([5/k,5/k]);g.strokeStyle=color+'85';g.stroke();g.setLineDash([]);
+  if(progress){
+   g.strokeStyle=color;g.lineWidth=2/k;g.beginPath();g.arc(p.x,p.y,p.radius,-PI/2,-PI/2+TAU*progress);g.stroke();g.lineWidth=1/k;
+  }
+  g.strokeStyle=color+'c2';g.beginPath();
+  g.moveTo(p.x,p.y-12/k);g.lineTo(p.x+12/k,p.y);g.lineTo(p.x,p.y+12/k);g.lineTo(p.x-12/k,p.y);g.closePath();g.stroke();
+  g.fillStyle=color;g.fillText(p.label.toUpperCase(),p.x,p.y-26/k);
+ }
+ if(stage==='escape'&&s.priority&&alive(s.priority)){
+  const u=s.priority,p=e.grid.exit,path=u.route?.points??[p];
+  g.strokeStyle='#ffae8785';g.setLineDash([4/k,7/k]);g.beginPath();g.moveTo(u.x,u.y);
+  for(const node of path)g.lineTo(node.x,node.y);
+  g.stroke();g.setLineDash([]);
+ }
+ for(const u of e.ships.filter(u=>alive(u)&&!u.evacuated)){
+  g.strokeStyle=u.escorted?'#a1e2bbda':'#f1ae87b5';g.lineWidth=1.35/k;
+  drawUnitBrackets(g,u,36,u.escorted?'#a1e2bbda':'#f1ae87b5');
+  g.fillStyle=u.escorted?'#a9e3cb':'#ffd1a4';g.fillText(u.name.toUpperCase(),u.x,u.y-49);
+ }
+ if(e.approach?.until>s.time){
+  const p=e.approach;
+  g.strokeStyle='#f6aa92aa';g.setLineDash([4/k,5/k]);g.beginPath();g.arc(p.x,p.y,27/k,0,TAU);g.stroke();
+  g.fillStyle='#ffbcaa';g.fillText('CONTACT '+p.label.toUpperCase(),p.x,p.y-41/k);
+ }
+ g.restore();
+}
+function drawExpeditionRadar(ctx,s,px,py){
+ if(!s.expedition)return;
+ const e=s.expedition;
+ ctx.save();ctx.lineWidth=1.4;
+ for(const {p,color} of expeditionMapSites(s)){
+  ctx.strokeStyle=color;ctx.beginPath();ctx.arc(px(p),py(p),5,0,TAU);ctx.stroke();
+ }
+ for(const u of e.ships.filter(u=>alive(u)&&!u.evacuated)){
+  ctx.fillStyle=u.escorted?'#9ee3c9':'#eab779';ctx.fillRect(px(u)-3,py(u)-2,6,4);
+ }
+ if(e.approach?.until>s.time){
+  ctx.strokeStyle='#f7a58d';ctx.beginPath();ctx.arc(px(e.approach),py(e.approach),6,0,TAU);ctx.stroke();
+ }
+ ctx.restore();
 }
 
 function frontPlan(m,benefits={}){
@@ -4020,6 +4348,7 @@ function deployFleet(s,marks,wave=0){
 }
 function frontObjective(s,dt){
  const r=s.rules,{base,radius,hold,kind}=r;
+ if(s.expedition){tickExpedition(s,dt);return;}
  if(s.extraction){tickSalvage(s);return;}
  if(s.tow){retrieveTowBeacon(s,dt);return;}
  if(r.skirmish){
@@ -4071,6 +4400,7 @@ function frontBattle(ids,mission,progress,initial){
  initial.signal='Consulter le radar et engager la flotte';
  tacticalNotice(initial,'entry',rules.terrainName+' · '+rules.faction[0],3.1);
  initial.allies.forEach((u,i)=>{u.x=entry.x-Math.floor(i/5)*65;u.y=entry.y+(i%5-(Math.min(initial.allies.length,5)-1)/2)*70;});
+ if(mission.kind==='expedition')return startExpedition(initial);
  const marks=patrolsByLevel[level-1];
  const equalFleet=rules.skirmish&&level>=4&&initial.allies.length===6;
  const opponents=equalFleet?[...Array.from({length:Math.max(0,6-marks.length)},()=>marks[0]),...marks.slice(-6)]:marks;
@@ -4200,9 +4530,12 @@ const MAX_QUEUED_ORDERS=6;
 function stopTacticalOrder(u){
  u.order=null;u.route=null;u.orders=null;u.contact=null;u.guard=false;
 }
+function invalidTacticalTarget(order){
+ return order?.target&&(!alive(order.target)||order.target.evacuated);
+}
 function advanceTacticalOrder(u){
  u.route=null;u.contact=null;
- do{u.order=u.orders?.shift()??null;}while(u.order?.target&&!alive(u.order.target));
+ do{u.order=u.orders?.shift()??null;}while(invalidTacticalTarget(u.order));
 }
 function tacticalOrder(s,p,target=null,append=false,engage=false){
  const group=s.allies.filter(u=>s.selection.has(u)&&alive(u));
@@ -4211,7 +4544,7 @@ function tacticalOrder(s,p,target=null,append=false,engage=false){
  let issued=false;
  for(const [i,u] of group.entries()){
   const destination={x:clamp(p.x+(i%5-(Math.min(group.length,5)-1)/2)*35,35,s.rules.w-35),y:clamp(p.y+Math.floor(i/5)*33,35,s.rules.h-35)};
-  const order=target?{target,command}:{...clearPoint(s.rules,destination,34),command,engage};
+  const order=target?{target,command,escort:target.transport===true}:{...clearPoint(s.rules,destination,34),command,engage};
   if(append&&u.order){
    const queue=u.orders??=[];
    const previous=queue.at(-1)??u.order;
@@ -4249,13 +4582,14 @@ function updateSortie(s,dt){
   u.cool-=dt;u.moving=false;
   if(tickJump(s,u,dt))continue;
   if(u.shieldRegen&&s.time-(u.hitAt??0)>=5)u.shield=Math.min(u.shieldMax,u.shield+u.shieldRegen*dt);
-  if(u.order?.target&&!alive(u.order.target))advanceTacticalOrder(u);
+  if(invalidTacticalTarget(u.order))advanceTacticalOrder(u);
   u.contact=advanceContact(s,u);
-  const target=u.contact??u.order?.target??nearest(u.side?s.allies:s.foes,u,u.side?520:u.range);
+  const assigned=u.order?.escort?null:u.order?.target;
+  const target=u.contact??assigned??(u.raidTransport?nearest(s.expedition.ships.filter(v=>!v.evacuated),u,650):null)??nearest(u.side?expeditionParticipants(s):s.foes,u,u.side?520:u.range);
   const escort=u.convoy&&alive(s.priority)?{x:s.priority.x+40,y:s.priority.y-92}:null;
    const patrol=u.patrolCenter&&clearPoint(s.rules,{x:u.patrolCenter.x+Math.cos(s.time*.21+u.patrolPhase)*105,y:u.patrolCenter.y+Math.sin(s.time*.21+u.patrolPhase)*83},39);
    const goal=u.contact||statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(u.salvagePursuit&&s.extraction?(s.extraction.carrier??s.extraction.exit):u.towPursuit&&s.tow?(s.tow.carrier??s.tow.drop):s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
-  const look=u.contact??(u.order?.target??(!u.order||u.side?target:null))??goal;
+  const look=u.contact??(assigned??(!u.order||u.order.escort||u.side?target:null))??goal;
   if(look){
    const a=Math.atan2(look.y-u.y,look.x-u.x);
    u.dir+=clamp(Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir)),-dt*turnRate(u,s),dt*turnRate(u,s));
@@ -4263,11 +4597,11 @@ function updateSortie(s,dt){
   if(goal){
    const path=routeGoal(s,u,goal);
    if(path){
-    const d=gapTo(path,u),stop=path===goal&&goal===target?u.range*.79:5*(u.formation??1);
+    const d=gapTo(path,u),stop=path===goal&&u.order?.escort?92:path===goal&&goal===target?u.range*.79:5*(u.formation??1);
     if(d>stop+.05){
      const step=Math.min(u.speed*(s.tow?.carrier===u ? .64 : 1)*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1)*dt,d-stop);
      const projected={x:u.x+(path.x-u.x)*step/d,y:u.y+(path.y-u.y)*step/d};
-     if(clearLane(s.rules,u,projected,15)){u.x=projected.x;u.y=projected.y;u.moving=true;}
+     if(clearLane(s.rules,u,projected,15)){u.x=projected.x;u.y=projected.y;u.moving=true;if(u.headingOut)u.fleeDistance=(u.fleeDistance??0)+step;}
     }else if(path===goal&&u.order&&!u.order.target)advanceTacticalOrder(u);
    }
   }
@@ -4746,7 +5080,7 @@ function renderSortie(s){
  }
  tacticalDecoration(g,s,k);
  drawFront(g,s,k,{width,height,l,t});
- drawSpecialMarkers(g,s,k);plotSortieRoutes(g,s,k);
+ drawSpecialMarkers(g,s,k);drawExpeditionWorld(g,s,k,{width,height,l,t});plotSortieRoutes(g,s,k);
  if(!s.lab&&!s.rules.skirmish&&!s.tow&&s.extraction?.phase!=='active'){
  const {x,y}=s.rules.base,r=s.rules.radius;
  g.fillStyle='#a6628724';g.strokeStyle=s.signal==='Zone contestée'?'#f29c83':'#dc91c1';g.setLineDash([7,7]);
@@ -4763,7 +5097,7 @@ function renderSortie(s){
   for(const u of s.foes.filter(foe=>foe.relay&&alive(foe))){g.beginPath();g.moveTo(u.x,u.y);g.lineTo(s.priority.x,s.priority.y);g.stroke();}
   g.setLineDash([]);
  }
- for(const u of [...s.allies,...s.foes]){
+ for(const u of [...expeditionParticipants(s),...s.foes]){
   if(!alive(u)||u.x*k+l< -95||u.x*k+l>width+95||u.y*k+t< -95||u.y*k+t>height+95)continue;
   if(s.selection.has(u)){
    drawUnitBrackets(g,u,22+(u.mk??1)*3,u.guard?'#a1e2bb':s.wings?wingColor(u):'#f5a4d6');
@@ -6012,6 +6346,12 @@ function renderBriefPlan(plan){
   marker(plan.tow.exit,6,'#a5e5ca');
  }
  else if(rules.points?.length)lines.push(rules.points.length+' balises à sécuriser dans l’ordre');
+ if(plan.expedition){
+  lines.push('Phases · '+plan.mission.stages.join(' → '));
+  lines.push('Prime facultative · '+plan.mission.bonus);
+  if(plan.mission.id==='courrier-du-givre')lines.push('Clic droit sur une navette pour l’escorter jusqu’au quai.');
+  for(const {p,color} of expeditionMapSites(plan))marker(p,5,color);
+ }
  if(rules.kind==='intercept')lines.push('Après la victoire · Extraire une soute facultative en 45 s');
  if(rules.extended&&!rules.special)lines.push('H · déployer la sélection autour de la balise, coques lourdes face à l’ennemi');
  if(!rules.special)lines.push(fmt.format(rules.hold)+(rules.points?.length?' s de contrôle par balise':' s de contrôle cumulé')+(rules.waves.length?' · '+rules.waves.length+' vague'+(rules.waves.length===1?'':'s')+(rules.kind==='final'?' à repousser':''):''));
@@ -6115,6 +6455,7 @@ function startSortie(test=false,mission=operationsById.get(anchor),lab=false,pro
  $('salvage-return').hidden=$('salvage-pursue').hidden=$('salvage-quit').hidden=true;$('sortie-back').hidden=false;
  if(lab)rebuildDrill(battle);
  $('sortie-sector').textContent=lab==='formation'?'REGISTRE DES CHÂSSIS':lab?'BANC DE TIR':'SECTEUR '+String(mission.sector).padStart(2,'0')+' · MENACE '+mission.level+'/6';
+ renderExpeditionHUD(battle);
  $('sortie-name').textContent=lab==='formation'?'Formation MK1–MK9':lab?'Banc de tir':mission.name;$('capture-bar').max=battle.rules.hold;
  $('sortie-relay').textContent=lab?'Verrouiller la cible':battle.rules.kind==='base'?'Relais / station':battle.rules.skirmish?'Engager l’escadre':battle.rules.special?'Aller vers la cible':'Aller à la balise';
  $('sortie-test-label').hidden=!battle.test;sortiePage.hidden=false;$('sortie-end').hidden=true;
@@ -6132,12 +6473,13 @@ function tickSortie(now){
  $('sortie-time').value=b.lab?'∞':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
  $('capture-bar').hidden=b.lab;$('capture-bar').value=b.hold;
   $('sortie-signal').textContent=b.planning?'Pause tactique · les ordres seront exécutés à la reprise':b.lab?'Cibles fixes · progression isolée':b.signal+' · '+Math.floor(100*b.hold/b.rules.hold)+' %';
- renderTacticalHUD(b);
+ renderTacticalHUD(b);renderExpeditionHUD(b);
  if(b.extraction?.phase==='offer')showSalvageOffer(b);
  if(b.result&&!b.settled)finishSortie(b);
  if(!b.result&&!b.paused&&b.extraction?.phase!=='offer')queueSortie();
 }
 function applySortieResult(progress,result,m=operationsById.get(anchor)){
+ if(expeditionLocked(m,progress))return null;
  const p=planets.find(p=>p.sector===m.sector);
  if(m.final&&sectorProgress(p,progress).percent<100)return null;
  if(result!=='win'){
@@ -6195,6 +6537,18 @@ function finishSortie(b){
  if(b.settled)return;
  b.settled=true;const win=b.result==='win';
  const outcome=saveSortieOutcome(b,b.result),first=outcome.first;
+ let expeditionLoot='';
+ if(win&&b.expedition?.bonus){
+  const m=b.mission;
+  if(b.test)expeditionLoot='Prime facultative atteinte · simulation';
+  else if(fleetState.expeditionBonuses[m.id])expeditionLoot='Prime facultative déjà récupérée';
+  else if(fleetState.completions[m.id]){
+   fleetState.expeditionBonuses[m.id]=true;
+   const reward={[m.premium]:1};
+   grantCargo(fleetState,reward);expeditionLoot='Prime facultative · '+cargoLabel(reward);
+   retainFleet();
+  }
+ }
  const record=sortieRecord(b,fleetState,outcome.previousMedals);
  if(b.extraction&&outcome.record){Object.assign(outcome.record,record);retainFleet();}
  if(b.extraction?.claimed&&!b.test&&!fleetState.salvaged[b.mission.id]){
@@ -6216,7 +6570,11 @@ function finishSortie(b){
   if(cargo)loot.append(' · '+cargo+' dans Boutique → Réserve');
   loot.hidden=false;
  }
- const completed={base:'Base neutralisée',intercept:'Convoi intercepté',target:'Cible neutralisée'};
+ if(win&&b.expedition){
+  const detail=expeditionLoot||'Prime facultative · '+b.mission.bonus;
+  loot.append(loot.textContent?' · '+detail:detail);loot.hidden=false;
+ }
+ const completed={base:'Base neutralisée',intercept:'Convoi intercepté',target:'Cible neutralisée',expedition:'Expédition réussie'};
  $('sortie-title').textContent=win?(b.tow?'Balise récupérée':completed[b.mission.kind]??'Zone sécurisée'):'Mission échouée';
  const suffix=persistent?'':' Sauvegarde locale indisponible.';
  const summary=win?(first?resourceCost({credits:first.credits,alloy:first.alloy,cores:first.cores},'',suffix,true):'Rejeu · médailles et progression de l’objectif horaire.'+suffix):(b.reason??(b.allies.some(alive)?'Temps écoulé.':'La flotte a été neutralisée.'))+suffix;
@@ -6286,6 +6644,7 @@ function drawTacticalRadar(s,now){
   ctx.strokeStyle='#b8f3d9';ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(px(secondary),py(secondary),5,0,TAU);ctx.stroke();
  }
+ drawExpeditionRadar(ctx,s,px,py);
  plotSortieRoutes(ctx,s,1,px,py);
  ctx.save();ctx.translate(px(objective),py(objective));ctx.rotate(PI/4);ctx.strokeStyle='#ffb4df';ctx.lineWidth=2;
  ctx.strokeRect(-4,-4,8,8);ctx.restore();
@@ -6398,6 +6757,10 @@ function renderTacticalHUD(s){
   control.setAttribute('aria-pressed',String(members.length>0&&selected.length===members.length&&members.every(u=>s.selection.has(u))));
  }
  $('salvage-quit').hidden=s.extraction?.phase!=='active';
+ if(s.expedition){
+  const label=expeditionStage(s)==='escort'?'Escorter la navette':'Rejoindre l’objectif';
+  if($('sortie-relay').textContent!==label)$('sortie-relay').textContent=label;
+ }
  if(s.tow)$('sortie-relay').textContent=s.tow.carrier?'Rejoindre le quai':'Rejoindre la balise';
  if(s.extraction?.phase==='active')$('sortie-relay').textContent=s.extraction.carrier?'Rejoindre la sortie':'Récupérer la soute';
  const key=s.allies.map((u,i)=>i+':'+Number(alive(u))+Number(s.selection.has(u))+':'+(u.wing??'-')).join(' ');
@@ -6537,12 +6900,21 @@ $('debug-combat-check').onclick=combatChecks;
 $('debug-combat-lab').onclick=openCombatLab;
 
 $('sortie-relay').onclick=()=>{if(playing()){
+ if(battle.expedition){
+  const objective=expeditionMarker(battle);
+  tacticalOrder(battle,objective,battle.foes.includes(objective)||objective.transport?objective:null);tac.focus();return;
+ }
  if(battle.tow||battle.extraction?.phase==='active'){tacticalOrder(battle,operationObjective(battle));tac.focus();return;}
  const target=battle.foes.find(u=>u.relay&&alive(u))??(battle.priority&&alive(battle.priority)?battle.priority:battle.rules.skirmish?nearest(battle.foes,battle.allies.find(alive)??battle.rules.base,Infinity):null);tacticalOrder(battle,target??battle.rules.base,target);tac.focus();}};
 $('sortie-hold').onclick=()=>{if(playing()&&holdFormation(battle))tac.focus();};
 $('sortie-all').onclick=()=>{if(playing()){battle.selection=new Set(battle.allies.filter(alive));tac.focus();}};
 function cursorPoint(e){const r=tac.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
-function orderAt(p,append=false){const v=vista(battle),world=boardPoint(battle,p.x,p.y);tacticalOrder(battle,world,nearest(battle.foes,world,Math.max(28,13/v.k)),append||battle.planRoute,battle.advanceTactical);}
+function orderAt(p,append=false){
+ const v=vista(battle),world=boardPoint(battle,p.x,p.y),range=Math.max(28,13/v.k);
+ const transport=battle.expedition?.ships.filter(u=>!u.evacuated)??[];
+ const target=nearest(battle.foes,world,range)??nearest(transport,world,range);
+ tacticalOrder(battle,world,target,append||battle.planRoute,battle.advanceTactical);
+}
 
 function tacticalTouchCenter(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
 function tacticalTouchDown(e){
@@ -6669,7 +7041,7 @@ function refreshDebug(){
  $('debug-economy-exit').disabled=!!battle;
  $('debug-win').disabled=$('debug-lose').disabled=!battle?.test||!!battle.result||!!battle.lab;
  $('debug-briefing').disabled=$('debug-campaign-cargo').disabled=$('debug-elite').disabled=!!battle||briefing.open;
- for(const id of ['debug-tow','debug-extraction','debug-wings'])$(id).disabled=!!battle||briefing.open;
+ for(const button of debugDialog.querySelectorAll('[data-debug-expedition],#debug-tow,#debug-extraction,#debug-wings'))button.disabled=!!battle||briefing.open;
 }
 $('debug-briefing').onclick=()=>{
  if(battle||briefing.open)return;
@@ -6686,6 +7058,11 @@ function launchTacticalTrial(mission,marks){
  debugDialog.close();
  startSortie(true,mission,false,null,fixture);
 }
+const expeditionTrialFleet=[[1,1,1],[2,3,3,4],[4,5,6,6,7,8]];
+for(const [i,button] of [...debugDialog.querySelectorAll('[data-debug-expedition]')].entries())button.onclick=()=>{
+ launchTacticalTrial(operationsById.get(button.dataset.debugExpedition),expeditionTrialFleet[i]);
+ if(battle&&battle.allies.length>1){formSortieWings(battle);renderTacticalHUD(battle);}
+};
 $('debug-tow').onclick=()=>launchTacticalTrial([...operationsById.values()].find(towVariant),[1,3,4,5]);
 $('debug-extraction').onclick=()=>launchTacticalTrial(operationsById.get('derniere-escorte'),[2,3,4,5,6]);
 $('debug-wings').onclick=()=>{
@@ -6778,8 +7155,39 @@ function renderConquests(){
  $('campaign-record').textContent=mastery+' / '+planets.length+' secteurs maîtrisés · '+manual.won+' victoire'+(manual.won>1?'s':'')+' · '+manual.lost+' défaite'+(manual.lost>1?'s':'');
  renderHourly();
  $('campaign-preview').hidden=!previewSector;
- showCampaignHistory();
+ showCampaignHistory();renderExpeditionBoard(manual);
  renderSectorRegister(levels);
+}
+
+function renderExpeditionBoard(state){
+ const total=expeditions.filter(m=>state.completions[m.id]).length;
+ $('expedition-total').textContent=total+' / '+expeditions.length+' terminées';
+ $('expedition-list').replaceChildren(...expeditions.map(m=>{
+  const locked=expeditionLocked(m,state);
+  const card=economyNode('article','expedition-contract');
+  card.style.setProperty('--exp-tone',m.theme);
+  const line=economyNode('div','expedition-kicker');
+  line.append(economyNode('span','',m.planet),economyNode('span','','Menace '+m.level+'/6'));
+  const prime=state.expeditionBonuses?.[m.id]?'✓ Prime encaissée':'Prime · '+m.bonus;
+  const launch=economyNode('button','economy-button',locked?'Verrouillée':state.completions[m.id]?'Rejouer':'Voir l’expédition');
+  launch.disabled=locked;launch.onclick=()=>openCampaignMission(m);
+  card.append(line,economyNode('h3','',m.name),economyNode('p','',m.objective),economyNode('small','expedition-bonus',prime));
+  if(locked)card.append(economyNode('small','','Débloquée après « '+operationsById.get(m.previous).name+' »'));
+  card.append(launch);return card;
+ }));
+}
+function renderExpeditionHUD(s){
+ const phases=$('expedition-phases'),e=s.expedition;
+ phases.hidden=!e;
+ if(!e||s.displayedExpeditionPhase===e.index)return;
+ s.displayedExpeditionPhase=e.index;
+ phases.style.setProperty('--exp-tone',s.mission.theme);
+ phases.replaceChildren(...s.mission.stages.map((label,i)=>{
+  const part=economyNode('span','',(i<e.index?'✓':String(i+1).padStart(2,'0'))+'  '+label);
+  part.dataset.stage=i<e.index?'done':i===e.index?'current':'next';
+  if(i===e.index)part.setAttribute('aria-current','step');
+  return part;
+ }));
 }
 
 function normalizeSectorTerm(value){return value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();}
