@@ -3754,12 +3754,14 @@ function capitalWreck(s,u){
 function battleSpark(s,x,y,color,kind='impact',size=1,heading){
  const [ttl,radius]=effectLook[kind]??effectLook.impact;
  const seed=(((x*39+y*713)|0)^Math.round(s.time*709))>>>0;
- if(s.effects.length>=136){
+ if(s.effects.length>=88){
   const light=s.effects.findIndex(effect=>effect.kind==='muzzle'||effect.kind==='impact'||effect.kind==='shield');
   if(light<0&&kind==='muzzle')return;
   s.effects.splice(Math.max(0,light),1);
  }
- const effect={x,y,color,kind,size,seed,ttl,start:ttl,radius,heading,particles:impactParticles(seed,kind)};
+ const light=kind==='muzzle'||kind==='impact'||kind==='shield';
+ if(light&&s.effects.length>=55&&s.effects.some(e=>e.kind===kind&&e.ttl>e.start-.075&&gapTo(e,{x,y})<24))return;
+ const effect={x,y,color,kind,size,seed,ttl,start:ttl,radius,heading,particles:impactParticles(seed,kind,s.effects.length>45?.5:1)};
  s.effects.push(effect);triggerOpticalBeat(s,effect);
 }
 function applyHit(s,u,damage,weapon,contact=u,heading){
@@ -4934,7 +4936,7 @@ function triggerOpticalBeat(s,e){
  if(close&&close.profile.kick>=profile.kick)return;
  if(close)beats.splice(beats.indexOf(close),1);
  beats.push({x:e.x,y:e.y,at:s.time,profile,seed:e.seed,size:e.size});
- if(beats.length>9)beats.shift();
+ if(beats.length>4)beats.shift();
 }
 function opticalShake(s,width,height,scale){
  if(reduced||s.planning||s.paused||s.drag||s.touch)return {x:0,y:0};
@@ -5041,11 +5043,11 @@ const shotSprites=new Map(),vfxClouds=new Map();
 function effectCloud(seed,hot){
  const key=seed+':'+hot;
  if(vfxClouds.has(key))return vfxClouds.get(key);
- const c=document.createElement('canvas'),size=144; c.width=c.height=size;
+ const c=document.createElement('canvas'),size=96; c.width=c.height=size;
  const g=c.getContext('2d'),img=g.createImageData(size,size),data=img.data;
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const u=(x+.5)/size*2-1,v=(y+.5)/size*2-1,d=Math.hypot(u,v);
-  const texture=fbm(x*.068,y*.068,seed),fine=noise(x*.31,y*.31,seed+71);
+  const texture=fbm(x*.102,y*.102,seed),fine=noise(x*.465,y*.465,seed+71);
   const opacity=clamp((1-d)*2.1,0,1)**1.65*clamp((texture-.28)*2.6,0,1);
   const tint=clamp(texture*.73+fine*.27,0,1),p=(y*size+x)*4;
   data[p]=hot?210+tint*45:91+tint*100;
@@ -5121,17 +5123,17 @@ const effectLook={
  muzzle:[.19,22,6],impact:[.50,27,9],shield:[.46,33,7],break:[1.0,66,23],
  blast:[1.38,74,24],wreck:[2.3,86,33],rupture:[3.25,131,46],ability:[1.45,67,16],rock:[.80,41,12]
 };
-function impactParticles(seed,kind){
+function impactParticles(seed,kind,detail=1){
  const count=(effectLook[kind]??effectLook.impact)[2],r=rand(seed);
- return Array.from({length:reduced?Math.ceil(count/3):count},()=>{
+ return Array.from({length:Math.max(2,Math.ceil(count*(reduced?.33:detail)))},()=>{
   const a=r()*TAU,speed=.18+(r()**.68)*.93;
   return {x:Math.cos(a)*speed,y:Math.sin(a)*speed,size:.35+r()*1.23,delay:r()*.16,tone:Math.floor(r()*4)};
  });
 }
-function blastCloudLayer(g,e){
+function blastCloudLayer(g,e,detail=1){
  if(reduced||!['wreck','rupture','rock','blast'].includes(e.kind))return;
  const t=1-e.ttl/e.start,radius=e.radius*e.size,smoke=effectCloud(43+e.seed%3,false);
- const plume=3+Number(e.kind==='rupture')*3;
+ const plume=detail<.75?2+Number(e.kind==='rupture'):3+Number(e.kind==='rupture')*2;
  g.save();
  for(let i=0;i<plume;i++){
   const a=i*(TAU/plume)+e.seed%53,drift=radius*(.12+t*.51),size=radius*(.58+t*.94);
@@ -5142,7 +5144,7 @@ function blastCloudLayer(g,e){
  }
  g.restore();
 }
-function drawBattleEffect(g,e){
+function drawBattleEffect(g,e,detail=1){
  const t=1-e.ttl/e.start,left=1-t,flash=Math.max(0,1-t*(e.kind==='muzzle'?1.5:5.7)),range=e.radius*e.size;
  const shield=e.kind==='shield'||e.kind==='break',heavy=e.kind==='wreck'||e.kind==='rupture'||e.kind==='blast';
  const colors=cinematicMotes(e.color);
@@ -5177,7 +5179,8 @@ function drawBattleEffect(g,e){
   g.beginPath();g.arc(-r*.36,0,r,-1.03,1.03);g.stroke();
  }
  g.lineCap='round';
- for(const p of e.particles){
+ for(let i=0;i<e.particles.length;i+=detail<.75?2:1){
+   const p=e.particles[i];
   const life=Math.max(0,(t-p.delay)/(1-p.delay));
   if(!life)continue;
   const travel=range*(1-(1-life)**2);
@@ -5278,7 +5281,7 @@ function drawUnitBrackets(g,u,r,color){
 
 function terrainTile(o){
  if(o.tile)return o.tile;
- const size=clamp(Math.round(o.r*1.52),218,440),cn=document.createElement('canvas');
+ const size=clamp(Math.round(o.r*1.20),90,320),cn=document.createElement('canvas');
  cn.width=cn.height=size;
  const g=cn.getContext('2d'),image=g.createImageData(size,size),data=image.data;
  const r=rand(o.seed+19),relief=new Float32Array(size*size),grain=new Float32Array(size*size);
@@ -5741,8 +5744,12 @@ function renderSortie(s){
   for(const u of s.foes.filter(foe=>foe.relay&&alive(foe))){g.beginPath();g.moveTo(u.x,u.y);g.lineTo(s.priority.x,s.priority.y);g.stroke();}
   g.setLineDash([]);
  }
- const fx=s.effects.filter(e=>tacticalVisibility(view,e,Math.max(75,e.radius*e.size*k*1.6)));
- for(const e of fx)blastCloudLayer(g,e);
+ const visibleFX=s.effects.filter(e=>tacticalVisibility(view,e,Math.max(75,e.radius*e.size*k*1.6)));
+ const important=e=>!['muzzle','impact','shield'].includes(e.kind);
+ const major=visibleFX.filter(important),minor=visibleFX.filter(e=>!important(e));
+ const detail=visibleFX.length>38||s.shots.length>110?.5:1;
+ const fx=minor.slice(Math.max(0,minor.length-Math.max(0,52-major.length))).concat(major);
+ for(const e of major)blastCloudLayer(g,e,detail);
  const participants=expeditionParticipants(s).concat(s.foes);
  for(const u of participants)if(alive(u)&&tacticalVisibility(view,u,145))drawFlightWake(g,u,s,k);
  for(const u of participants){
@@ -5764,7 +5771,7 @@ function renderSortie(s){
  if(s.lab||s.selection.size===1)drawTracking(s,g);
  drawAttackDrones(g,s,view);
  for(const b of s.shots)if(tacticalVisibility(view,b,180))drawBolt(g,b);
- for(const e of fx){drawBattleEffect(g,e);drawBreakup(g,e);}
+ for(const e of fx){drawBattleEffect(g,e,detail);if(detail===1||e.kind==='rupture')drawBreakup(g,e);}
  drawAim(s,g);
  if(s.ping){const p=s.ping;g.strokeStyle=p.target?'#ffac8c':'#a3e6bd';g.beginPath();g.arc(p.x,p.y,12+15*(1-p.life/.65),0,TAU);g.stroke();}
  lightCombatFrame(g,s,view,d);
@@ -6393,17 +6400,18 @@ function jumpEntryLights(g,s,view,dpr){
   const age=seq.age-a.at;if(age<-.16||age>.49)continue;
   const x=a.unit.x*k+l,y=a.unit.y*k+t,flare=1-smooth(.018,.39,Math.max(0,age));
   const streak=(age<0?smooth(-.16,0,age):1-smooth(0,.15,age))*(w*.61+60);
-  g.save();g.translate(x,y);g.rotate(a.angle);
+  const hull=artGeometry(a.unit),beam=Math.max(5,hull.height*k*.58),nose=hull.length*k*.53;
+  g.save();g.translate(x,y);g.rotate(a.unit.dir);
   if(streak>1){
    const jet=g.createLinearGradient(-streak,0,0,0);
    jet.addColorStop(0,'#8a75ff00');jet.addColorStop(.67,'#8bafff80');jet.addColorStop(1,'#fff2e9');
    g.fillStyle=jet;g.globalAlpha=.92;
-   g.beginPath();g.moveTo(-streak,0);g.lineTo(-14,-4);g.lineTo(7,0);g.lineTo(-14,4);g.closePath();g.fill();
+   g.beginPath();g.moveTo(-streak-nose,0);g.quadraticCurveTo(-streak*.32,-beam*.24,-nose,-beam);g.lineTo(nose*.55,-beam*.16);g.lineTo(nose*.55,beam*.16);g.lineTo(-nose,beam);g.quadraticCurveTo(-streak*.32,beam*.24,-streak-nose,0);g.closePath();g.fill();
   }
   if(age>=0){
-   localizedBloom(g,0,0,72+age*90,'#acb8ff',flare*.68);
+   localizedBloom(g,0,0,Math.max(48,nose*1.8+beam)+age*90,'#acb8ff',flare*.68);
    g.globalAlpha=flare*.74;g.strokeStyle='#c9d7ff';g.lineWidth=1.1;
-   g.beginPath();g.ellipse(0,0,11+age*62,19+age*112,0,0,TAU);g.stroke();
+   g.beginPath();g.ellipse(0,0,Math.max(9,nose*.65)+age*62,beam+age*112,0,0,TAU);g.stroke();
    for(let i=0;i<15;i++){
     const angle=hash(i,29,a.unit.mk??1)*TAU,r=(20+hash(i,11,761)*132)*age;
     g.fillStyle=i%3?'#aabaff':'#fff0d9';g.fillRect(Math.cos(angle)*r,Math.sin(angle)*r,1.3,1.1);
@@ -7211,7 +7219,7 @@ function tickSortie(now){
  $('sortie-time').value=b.lab?'∞':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
  $('capture-bar').hidden=b.lab;$('capture-bar').value=b.hold;
   $('sortie-signal').textContent=b.planning?'Pause tactique · les ordres seront exécutés à la reprise':b.lab?'Cibles fixes · progression isolée':b.signal+' · '+Math.floor(100*b.hold/b.rules.hold)+' %';
- renderTacticalHUD(b);renderExpeditionHUD(b);
+ if(now-(b.hudAt??-100)>=100||b.result){b.hudAt=now;renderTacticalHUD(b);renderExpeditionHUD(b);}
  if(b.extraction?.phase==='offer')showSalvageOffer(b);
  if(b.result&&!b.settled)finishSortie(b);
  if(!b.result&&!b.paused&&b.extraction?.phase!=='offer')queueSortie();
