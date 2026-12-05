@@ -40,3 +40,11 @@ Les exports FluidEntities et Algo Test Mouse étaient strictement identiques ava
 CESTUS conserve son dossier historique pour préserver le périmètre de son installation hors ligne. Son service worker ne supprime désormais que les caches `cestus-static-*`, et utilise uniquement son propre cache pour répondre aux requêtes. L'icône est incluse dans la copie hors ligne.
 
 Dark Rift multijoueur vérifie désormais la présence des conteneurs du menu solo avant de les reconstruire. Les interfaces multijoueur les retirent volontairement ; une réinitialisation après leur retrait provoquait auparavant une erreur `innerHTML` au chargement.
+
+## Présentation et attribution (5 décembre 2026)
+
+La [sélection principale](../index.html) présente les applications et trois jeux en développement. Les autres jeux sont rassemblés dans [Expérimentations et archives](../experiences.html). Aucun jeu n’est certifié terminé ou testé par ce rangement.
+
+Le doublon FluidEntities / Algo Test Mouse est confirmé par comparaison SHA-256 ; une seule entrée est présentée au catalogue, les deux fichiers restant préservés. SN@KE, précédemment signalé non fonctionnel, et Project Coming Soon, signalé en pause, sont retirés de la sélection principale sans perdre leurs liens.
+
+Voir la [convention de contribution humaine et IA](../AI_USAGE.md) et la [correspondance des URL](../docs/URLS.md). CESTUS et Neon Defense / Dark Rift avaient déjà une mention IA dans le catalogue ; les rôles précis restent à confirmer.
