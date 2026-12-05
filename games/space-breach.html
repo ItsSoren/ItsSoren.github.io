@@ -3202,7 +3202,7 @@ function fleetShipStats(s,state){
  const hull=hullRegistry.model(s);
  return {...template,id:s.id,hullSeed:s.hullSeed,yard:s.yard,name:starter?.name??hull.name,technology:hull.tech,material:hull.surface,role:starter?.role??design.role,
   color:paint?.color??starter?.color??design.color,paint:paint?.color,trail:trail?.color,mk:s.mk,weapon:s.armament??starterWeapons[s.id]??mkWeapons[s.mk-1],
-  hp:Math.round(template.hp*(plating+(defense.includes(12)?.05:0)+(bonus.hp??0))),shield:Math.round(template.shield*(plating+(defense.includes(2)?.06:0)+(bonus.shield??0))),
+  combatScaled:true,hp:Math.round(template.hp*(plating+(defense.includes(12)?.05:0)+(bonus.hp??0))*4),shield:Math.round(template.shield*(plating+(defense.includes(2)?.06:0)+(bonus.shield??0))*4),
   speed:Math.round(template.speed*(1-mass*.046+Math.min(.22,level*.00045)+speedTech+speedPassive*.022+(drive.includes(12)?.04:0)+(bonus.speed??0))),
   damage:Math.round(template.damage*(1+mass*.34+level*.0045+damageTech+damagePassive*.035+(weapons.includes(2)?.035:0)))+template.damage*(bonus.damage??0),
   range:template.range+mass*13+(weapons.includes(12)?24:0)+(bonus.range??0),
@@ -3797,7 +3797,7 @@ function emitBolt(s,u,target,heading,weapon,damage){
 function fireWeapon(s,u,target){
  const weapon=tacticalWeapon(u),damage=u.damage*(weapon.damage??1);
  const baseAngle=Math.atan2(target.y-u.y,target.x-u.x);
- const lead=weapon.turn||(!target.moving&&target.speed===0)?0:Math.min(.38,gapTo(u,target)/weapon.speed)*target.speed*.84;
+ const lead=weapon.turn||!target.moving?0:Math.min(.38,gapTo(u,target)/weapon.speed)*target.speed*.84;
  const aim=Math.atan2(target.y+Math.sin(target.dir)*lead-u.y,target.x+Math.cos(target.dir)*lead-u.x);
  const direction=u.side===1&&s.mission.id===anchor?baseAngle:aim;
  const rate=u.rate*(statusActive(s,u,'resonanceUntil')?.70:1);
@@ -3952,7 +3952,16 @@ function tickJump(s,u,dt){
  return true;
 }
 
-function ship(model,side,x,y){return {...model,side,x,y,hpMax:model.hp,shieldMax:model.shield,dir:side?PI:0,cool:0,moving:false,order:null};}
+const combatDurability=4;
+function ship(model,side,x,y){
+ const hp=model.combatScaled?model.hp:Math.round(model.hp*combatDurability),shield=model.combatScaled?model.shield:Math.round((model.shield??0)*combatDurability);
+ return {...model,side,x,y,hp,shield,hpMax:hp,shieldMax:shield,dir:side?PI:0,cool:0,moving:false,order:null};
+}
+function reinforceBattleHull(u,factor){
+ u.hp=Math.round(u.hp*factor);u.hpMax=Math.round(u.hpMax*factor);
+ u.shield=Math.round(u.shield*factor);u.shieldMax=Math.round(u.shieldMax*factor);
+ return u;
+}
 
 
 const patrolsByLevel=[
@@ -4405,7 +4414,7 @@ function frontPlan(m,benefits={}){
  const waves=kind==='final'?(level>=8?[3,13,22]:[3,13]):kind==='defend'?(level>=5?[3,15]:[3]):[];
  const exit={x:w-68,y:y-band*48};
  return {extended:true,w,h,base:points[0]??clearPoint({rocks},base,135),entry,exit,points,rocks,terrainName:names[pattern],hold,radius:124,benefits,
-  limit:kind==='intercept'?200:kind==='final'?300:270,kind,waves,skirmish:fleetEngagement(m),
+  limit:kind==='intercept'?300:kind==='final'?420:360,kind,waves,skirmish:fleetEngagement(m),
   special:['base','target','intercept'].includes(kind),faction:sectorLiveries[sector%sectorLiveries.length]};
 }
 function edgeDistance(a,b,o){
@@ -4560,11 +4569,11 @@ function frontBattle(ids,mission,progress,initial){
  const opponents=equalFleet?[...Array.from({length:Math.max(0,6-marks.length)},()=>marks[0]),...marks.slice(-6)]:marks;
  const patrol=rules.benefits.patrol?(equalFleet?[1,...opponents.slice(1)]:opponents.slice(1)):opponents;
  if(grandFleet){
-  const count=initial.allies.length,first=[3,3,4,4,5,level];
-  const second=[4,5,level,Math.min(9,level+2)].slice(4-(count-first.length));
-  deployFleet(initial,first);
-  initial.foes.forEach((unit,i)=>{unit.weapon=[13,16,12,17,13,14][i];});
-  initial.reserve=second;rules.versus=count+' contre '+count+' · Deux escadres adverses';
+  const count=initial.allies.length,marks=[3,3,4,4,5,level,4,5,level,Math.min(9,level+2)].slice(0,count);
+  deployFleet(initial,marks);
+  initial.foes.forEach((unit,i)=>{unit.weapon=[13,16,12,17,13,14,9,10,8,15][i];reinforceBattleHull(unit,1.65);});
+  initial.allies.forEach(unit=>reinforceBattleHull(unit,1.65));
+  rules.versus=count+' contre '+count+' · Engagement simultané';
  }else deployFleet(initial,patrol);
  if(equalFleet)rules.versus='6 contre 6';
  if(towVariant(mission)){
@@ -4580,7 +4589,7 @@ function frontBattle(ids,mission,progress,initial){
   const unit=fleetOpponent(initial,mk,99,p.x,p.y);
   unit.objective=rules.kind;unit.name={base:'Station protégée',target:'Croiseur de commandement',intercept:'Convoi'}[rules.kind];
   unit.speed=rules.kind==='base'?0:rules.kind==='intercept'?43:unit.speed*.65;
-  if(rules.kind==='intercept'){unit.damage=0;Object.assign(unit,clearPoint(rules,{x:base.x-150,y:base.y+115},43));unit.departure=32;}
+  if(rules.kind==='intercept'){unit.damage=0;Object.assign(unit,clearPoint(rules,{x:base.x-150,y:base.y+115},43));unit.departure=65;}
   initial.priority=unit;initial.foes.push(unit);
   if(rules.kind==='base')for(const side of [-1,1]){
    const site=clearPoint(rules,{x:base.x-130,y:base.y+side*220},48);
@@ -4600,7 +4609,7 @@ function initialBattle(ids,mission=operationsById.get(anchor),progress=fleetStat
  const base={x:976+(classic?0:((mission.sector*37)%121)-60),y:515+offset};
  const hold=kind==='final'?24+(mission.level-4)*2:kind==='defend'?21:classic?12:10+mission.level;
  const waves=kind==='final'?(mission.level>=8?[3.8,13,22]:[3.8,13]):kind==='defend'?[3.8,13]:[3.8];
- const rules={...encounter,base,hold,waves,limit:kind==='final'?175:120,kind,special,exit:{x:1740,y:base.y-92}};
+ const rules={...encounter,base,hold,waves,limit:kind==='final'?250:190,kind,special,exit:{x:1740,y:base.y-92}};
  const buff=rankOf(progress).power;
  const allies=ids.slice(0,fleetCapacity(progress)).map(id=>ownedShip(progress,id)).filter(Boolean).map((s,i)=>{
    const model=fleetShipStats(s,progress);
@@ -4753,6 +4762,37 @@ function advanceFlightWaypoint(s,u,p,stop,dt,rate,speed){
  u.x=projected.x;u.y=projected.y;u.moving=true;
  return step;
 }
+// Short flanking maneuvers alternate with firing phases.
+function combatManeuver(s,u,target,goal){
+ if(s.lab||!target||!alive(target)||u.speed<=0||u.damage<=0||u.guard||u.transport||u.relay||u.objective||u.convoy||u.order?.escort||s.tow?.carrier===u||s.extraction?.carrier===u||statusActive(s,u,'stalledUntil')||statusActive(s,u,'speedUntil')){u.maneuver=null;return null;}
+ if(goal&&goal!==target&&!u.contact){u.maneuver=null;return null;}
+ if(!u.side&&!u.order?.target&&!u.order?.engage&&!s.rules.skirmish){u.maneuver=null;return null;}
+ if(!s.rules.skirmish&&!s.rules.special&&s.rules.base&&gapTo(u,s.rules.base)<s.rules.radius+24){u.maneuver=null;return null;}
+ const distance=gapTo(u,target);
+ if(distance>u.range*.98||!clearLane(s.rules,u,target)){u.maneuver=null;return null;}
+ let m=u.maneuver;
+ if(!m||m.target!==target){
+  const seed=Math.floor(hash(Math.floor(u.x),Math.floor(u.y),u.mk??1)*10000);
+  m=u.maneuver={target,seed,next:s.time+1.6+(seed%17)*.13,point:null,until:0};
+ }
+ if(m.point){
+  if(gapTo(u,m.point)>8&&s.time<m.until&&clearLane(s.rules,u,m.point,18))return m.point;
+  m.point=null;m.next=s.time+2.4+(m.seed%13)*.17;
+ }
+ if(s.time<m.next||u.charge)return null;
+ const bearing=Math.atan2(u.y-target.y,u.x-target.x);
+ const light=(u.mk??1)<=4,retreat=u.hp/u.hpMax<.28;
+ const radius=clamp(distance+(retreat?u.range*.10:0),u.range*.56,u.range*.85);
+ const arc=(light?.60:.32)+(m.seed%7)*.035,side=(m.seed%2?1:-1);
+ for(const offset of [side*arc,-side*arc,side*arc*.5,-side*arc*.5]){
+  const p={x:target.x+Math.cos(bearing+offset)*radius,y:target.y+Math.sin(bearing+offset)*radius};
+  if(p.x<30||p.y<30||p.x>s.rules.w-30||p.y>s.rules.h-30||gapTo(u,p)<24||!clearLane(s.rules,u,p,22)||!clearLane(s.rules,p,target))continue;
+  const team=u.side?s.foes:s.allies;
+  if(team.some(v=>v!==u&&alive(v)&&gapTo(v,p)<30))continue;
+  m.point=p;m.until=s.time+Math.min(4,1.5+gapTo(u,p)/Math.max(1,u.speed));m.seed++;return p;
+ }
+ m.next=s.time+1.25;return null;
+}
 function updateSortie(s,dt){
  if(s.paused||s.planning||s.result||s.extraction?.phase==='offer')return;
  s.time+=dt;
@@ -4773,8 +4813,10 @@ function updateSortie(s,dt){
    const patrol=u.patrolCenter&&clearPoint(s.rules,{x:u.patrolCenter.x+Math.cos(s.time*.21+u.patrolPhase)*105,y:u.patrolCenter.y+Math.sin(s.time*.21+u.patrolPhase)*83},39);
    const goal=u.contact||statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(u.salvagePursuit&&s.extraction?(s.extraction.carrier??s.extraction.exit):u.towPursuit&&s.tow?(s.tow.carrier??s.tow.drop):s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
   const look=u.contact??(assigned??(!u.order||u.order.escort||u.side?target:null))??goal;
-   let navigating=false;
-   if(goal){
+   const maneuver=combatManeuver(s,u,target,goal);
+   let navigating=!!maneuver;
+   if(maneuver)advanceFlightWaypoint(s,u,maneuver,7,dt,turnRate(u,s),u.speed*.86);
+   if(goal&&!maneuver){
     const path=routeGoal(s,u,goal);
     if(path){
      const d=gapTo(path,u),stop=path===goal&&u.order?.escort?92:path===goal&&goal===target?u.range*.79:5*(u.formation??1);
@@ -7781,9 +7823,23 @@ $('debug-grand-fleet').onclick=()=>{
  launchTacticalTrial(operationsById.get('coeur-de-cendre'),[2,3,4,5,5,6,6,7,8,9]);
  if(!battle)return;
  const s=battle;
- s.allies.forEach((u,i)=>{u.weapon=[12,13,14,15,16,17,10,9,8,14][i];});
- formSortieWings(s);s.followCamera={zoom:1.65};
- tacticalOrder(s,nearest(s.foes,s.rules.entry,Infinity),null,false,true);
+ const weapons=[12,13,14,15,16,17,10,9,8,14];
+ s.allies.forEach((u,i)=>{u.weapon=weapons[i];});
+ s.foes.forEach((u,i)=>{
+  const a=s.allies[i];if(!a)return;
+  for(const key of ['hp','hpMax','shield','shieldMax','damage','rate','speed','range','aim','armor','agility','shieldRegen'])u[key]=a[key];
+  u.weapon=weapons[i];
+ });
+ const center={x:s.rules.entry.x+410,y:s.rules.entry.y};
+ for(const [side,units] of [s.allies,s.foes].entries()){
+  units.forEach((u,i)=>{
+   const p=clearPoint(s.rules,{x:center.x+(side?1:-1)*(170+Math.floor(i/5)*65),y:center.y+(i%5-2)*75},44);
+   Object.assign(u,p,{dir:side?PI:0,cool:.35+(i%5)*.11});
+   u.order={target:(side?s.allies:s.foes)[i]};
+  });
+ }
+ s.x=center.x;s.y=center.y;s.zoom=1.55;s.rules.limit=420;
+ formSortieWings(s);s.followCamera=null;
 };
 $('debug-jump-entry').onclick=()=>{
  launchTacticalTrial(operationsById.get('coeur-de-cendre'),[2,3,4,5,6,7,8,9]);
