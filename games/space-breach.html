@@ -739,6 +739,19 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 .cargo-fleet-summary article{display:grid;align-content:start;gap:4px;padding:8px;min-width:0;background:#19121bc9;border-top:1px solid #995b76}
 .cargo-fleet-summary small{color:#d8b5c3}.cargo-fleet-summary .station-berth{min-width:0;max-width:100%;margin:0}
 .cargo-fleet-summary a{color:#f4bad5}.cargo-fleet-summary canvas{max-width:100%}
+#cargo-reveal[data-phase]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:clamp(16px,4vw,48px);background:#080712;overflow:auto}
+#cargo-reveal[data-phase][open]{display:flex;flex-direction:column;justify-content:center;isolation:isolate;text-align:center}
+#cargo-reveal[data-phase] #cargo-cinema{position:static;isolation:auto;overflow:visible;background:none;min-height:clamp(165px,48vh,540px)}
+#cargo-reveal[data-phase] #cargo-aurora{position:fixed;z-index:-1}
+#cargo-reveal[data-phase] .crate-model{width:min(57vw,55vh,620px)}
+#cargo-reveal[data-phase] #cargo-reveal-display{max-width:950px}
+#cargo-reveal[data-phase] > form{position:relative;justify-content:center;margin-top:12px}
+#cargo-reveal[data-phase] h2{font-size:clamp(27px,5vw,71px);text-shadow:0 3px 22px #08080f}
+#cargo-reveal[data-phase] .crate-beam{display:none}
+@media(max-height:500px){#cargo-reveal[data-phase][open]{justify-content:flex-start}}
+#cargo-reveal[data-phase=opening] .crate-model{animation:cinema-crate 1.8s cubic-bezier(.15,.55,.18,1) both}
+@keyframes cinema-crate{0%{opacity:0;transform:translateY(12vh) scale(.73)}28%{opacity:1;transform:translateY(0) scale(1.02)}52%{transform:translateY(-1.3vh) scale(1.06)}100%{transform:translateY(-12px) scale(1.15);opacity:.72}}
+@media(prefers-reduced-motion:reduce){#cargo-reveal[data-phase=opening] .crate-model{animation:none}}
 </style>
 <header><div class="brand"><strong>NYMÉRA</strong><small aria-hidden="true">// &nbsp; LE FIL</small></div><div class="tools" id="atlas-header-tools"><div class="search"><input id="search" type="search" placeholder="Planète…" aria-label="Rechercher une planète" aria-controls="results" autocomplete="off"><div id="results" hidden></div></div><button id="sectors" aria-pressed="true">Secteurs</button><nav id="atlas-tools" aria-label="Navigation dans la galaxie"><button id="minus" aria-label="Dézoomer">−</button><output id="zoom">100 %</output><button id="plus" aria-label="Zoomer">+</button><button id="home" aria-label="Vue d’ensemble" title="Vue d’ensemble">⌂</button></nav></div></header>
 <div id="atlas"><canvas id="map" tabindex="0" aria-label="Carte galactique. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
@@ -841,7 +854,7 @@ body:has(#station-page:not([hidden])) #economy-test-flag{top:15px}
 <dialog id="debug-console" aria-labelledby="debug-title">
 <h2 id="debug-title">Tests de SPACE BREACH</h2><p id="debug-context"></p>
 <div class="debug-grid"><button id="debug-hull-gallery" type="button">Comparer les 9 châssis</button><button id="debug-hull-formation" type="button">Formation MK1–MK9</button><button id="debug-station-check" type="button">Vérifier l’arbre de recherche</button><button id="debug-station-tech" type="button">Ouvrir Tech en mode test</button><button id="debug-tech-forks" type="button">Tester les bifurcations Tech</button><button id="debug-station-market" type="button">Ouvrir la Boutique en mode test</button><button id="debug-combat-lab" type="button">Ouvrir le banc de tir</button><button id="debug-briefing" type="button">Simuler le briefing de Brèche rouge</button><button id="debug-combat-check" type="button">Vérifier les combats</button><button id="debug-economy" type="button">Vérifier l’économie</button><button id="debug-economy-preview" type="button">Bac à sable · crédits et cosmétiques</button><button id="debug-economy-exit" type="button" hidden>Quitter l’atelier test</button><button id="debug-campaign" type="button">Vérifier la campagne</button><button id="debug-campaign-cargo" type="button">Tester les récompenses de campagne</button><button id="debug-final-review" type="button">Vérifier le lot 10</button><button id="debug-elite" type="button">Simuler la finale 9/6 de Fournaise</button><button id="debug-cargo-check" type="button">Vérifier le butin et la prime horaire</button><button id="debug-sector-partial" type="button">Aurore · 1 mission réussie</button><button id="debug-sector-100" type="button">Aurore à 100 %</button><button id="debug-fournaise" type="button">Fournaise à 100 %</button><button id="debug-sector-200" type="button">Aurore à 200 %</button><button id="clear-campaign-preview" type="button" hidden>Quitter la prévisualisation</button>
-<button type="button" data-debug-expedition="courrier-du-givre">Tester Le Courrier du givre</button><button type="button" data-debug-expedition="douane-noire">Tester La Douane noire</button><button type="button" data-debug-expedition="eclipse-de-fournaise">Tester L’Éclipse de Fournaise</button><button type="button" id="debug-tow">Tester le remorquage</button><button type="button" id="debug-extraction">Tester l’extraction</button><button type="button" id="debug-wings">Tester le 6 contre 6</button><button id="debug-grand-fleet" type="button">Tester la bataille 10 contre 10</button><button id="debug-signal-contact" type="button">Tester Signal perdu au contact</button><button id="debug-fx-preview" type="button">Démo combat · 6 contre 6</button><button id="debug-launch" type="button">Lancer le combat test</button><button id="debug-matrix" type="button">Vérifier les 7 flottes de départ</button>
+<button type="button" data-debug-expedition="courrier-du-givre">Tester Le Courrier du givre</button><button type="button" data-debug-expedition="douane-noire">Tester La Douane noire</button><button type="button" data-debug-expedition="eclipse-de-fournaise">Tester L’Éclipse de Fournaise</button><button type="button" id="debug-tow">Tester le remorquage</button><button type="button" id="debug-extraction">Tester l’extraction</button><button type="button" id="debug-wings">Tester le 6 contre 6</button><button id="debug-grand-fleet" type="button">Tester la bataille 10 contre 10</button><button id="debug-jump-entry" type="button">Tester l’arrivée luminique</button><button id="debug-signal-contact" type="button">Tester Signal perdu au contact</button><button id="debug-fx-preview" type="button">Démo combat · 6 contre 6</button><button id="debug-launch" type="button">Lancer le combat test</button><button id="debug-matrix" type="button">Vérifier les 7 flottes de départ</button>
 <button id="debug-win" type="button">Simuler une victoire</button><button id="debug-lose" type="button">Simuler une défaite</button>
 <button id="debug-save" type="button">Vérifier la sauvegarde</button>
 </div><pre id="debug-output" aria-live="polite"></pre>
@@ -5614,9 +5627,9 @@ function drawDebrisField(g,o,k,now){
 function vista(s){
  const width=tac.clientWidth||innerWidth,height=tac.clientHeight||innerHeight;
  const boardWidth=height>width*1.15?1080:encounter.w;
- const k=Math.min(width/boardWidth,height/encounter.h)*s.zoom;
+ const camera=entryCamera(s),k=Math.min(width/boardWidth,height/encounter.h)*camera.zoom;
  const shake=opticalShake(s,width,height,k);
- return {width,height,k,l:width/2-s.x*k+shake.x,t:height/2-s.y*k+shake.y};
+ return {width,height,k,l:width/2-camera.x*k+shake.x,t:height/2-camera.y*k+shake.y};
 }
 function boardPoint(s,x,y){const {l,t,k}=vista(s);return {x:(x-l)/k,y:(y-t)/k};}
 function renderSortie(s){
@@ -5624,7 +5637,8 @@ function renderSortie(s){
  if(tac.width!==Math.round(width*d)||tac.height!==Math.round(height*d)){tac.width=Math.round(width*d);tac.height=Math.round(height*d);}
  g.setTransform(d,0,0,d,0,0);
  const view={width,height,k,l,t};
- battleBackdrop(g,s,width,height);cinematicSky(g,s,width,height);battlefieldDust(g,s,view);g.translate(l,t);g.scale(k,k);
+ battleBackdrop(g,s,width,height);cinematicSky(g,s,width,height);
+ if(s.entryCinema&&!reduced)cinemaRays(g,width,height,s.entryCinema.age,[[140,157,255],[191,232,255],[236,177,243]],.09+.18*Math.sin(Math.PI*s.entryCinema.age/2));battlefieldDust(g,s,view);g.translate(l,t);g.scale(k,k);
  drawTacticalStars(g,s,view);
  drawFront(g,s,k,{width,height,l,t});
  drawSpecialMarkers(g,s,k);drawExpeditionWorld(g,s,k,{width,height,l,t});plotSortieRoutes(g,s,k);
@@ -5647,6 +5661,7 @@ function renderSortie(s){
  const participants=expeditionParticipants(s).concat(s.foes);
  for(const u of participants)if(alive(u)&&tacticalVisibility(view,u,145))drawFlightWake(g,u,s,k);
  for(const u of participants){
+  if(s.entryCinema?.arrivals.some(a=>a.unit===u&&s.entryCinema.age<a.at))continue;
   if(!alive(u)||u.x*k+l< -95||u.x*k+l>width+95||u.y*k+t< -95||u.y*k+t>height+95)continue;
   if(s.selection.has(u)){
    drawUnitBrackets(g,u,22+(u.mk??1)*3,u.guard?'#a1e2bb':s.wings?wingColor(u):'#f5a4d6');
@@ -5668,6 +5683,7 @@ function renderSortie(s){
  drawAim(s,g);
  if(s.ping){const p=s.ping;g.strokeStyle=p.target?'#ffac8c':'#a3e6bd';g.beginPath();g.arc(p.x,p.y,12+15*(1-p.life/.65),0,TAU);g.stroke();}
  lightCombatFrame(g,s,view,d);
+ jumpEntryLights(g,s,view,d);
  if(s.drag?.active&&s.drag.kind==='select'){
   g.setTransform(d,0,0,d,0,0);const {x,y,x0,y0}=s.drag;g.fillStyle='#a4e3bf22';g.strokeStyle='#a4e3bf';g.lineWidth=1;g.fillRect(x0,y0,x-x0,y-y0);g.strokeRect(x0,y0,x-x0,y-y0);
  }
@@ -6246,19 +6262,87 @@ let cargoFrame=0,cargoRun=0,cargoRevealFinish=null;
 function crateImage(className){
  const img=economyNode('img',className);img.src=crateAsset;img.alt='';img.draggable=false;return img;
 }
+function cinemaRays(g,w,h,t,hues,gain){
+ if(gain<=0)return;
+ const x=w*.5,y=h*.61,reach=Math.hypot(w,h);
+ g.save();g.globalCompositeOperation='screen';
+ for(let i=0;i<17;i++){
+  const seed=hash(i,29,6291),a=TAU*(i/17+seed*.061)+Math.sin(t*.51+i)*.034;
+  const length=reach*(.32+seed*.57),spread=.007+seed*.036;
+  const xx=x+Math.cos(a)*length,yy=y+Math.sin(a)*length;
+  const tint=hues[i%hues.length],light=g.createLinearGradient(x,y,xx,yy);
+  light.addColorStop(0,rgb(tint,.34*gain));light.addColorStop(.21,rgb(tint,.21*gain));light.addColorStop(1,rgb(tint,0));
+  g.fillStyle=light;g.beginPath();g.moveTo(x,y);
+  g.lineTo(x+Math.cos(a-spread)*length,y+Math.sin(a-spread)*length);
+  g.lineTo(x+Math.cos(a+spread)*length,y+Math.sin(a+spread)*length);g.closePath();g.fill();
+ }
+ g.restore();
+}
+function prepareJumpEntry(s){
+ if(reduced||!s.allies.length)return;
+ const random=rand((Math.random()*0xffffffff)>>>0),base=vista(s),hasRocks=s.rules.extended;
+ const arrivals=s.allies.map((u,i)=>{
+  const raw={x:u.x+(random()-.5)*53,y:u.y+(random()-.5)*39};
+  const p=hasRocks?clearPoint(s.rules,raw,39):raw;
+  const safe=s.allies.every(v=>v===u||gapTo(p,v)>39);
+  if(safe)Object.assign(u,p);
+  return {unit:u,at:.35+1.33*((i+random()*.83)/s.allies.length),angle:(random()-.5)*.49};
+ });
+ const center=s.allies.reduce((p,u)=>({x:p.x+u.x/s.allies.length,y:p.y+u.y/s.allies.length}),{x:0,y:0});
+ s.entryCinema={age:0,arrivals,center,x:s.x,y:s.y,zoom:s.zoom,wide:base.width};
+}
+function entryCamera(s){
+ const seq=s.entryCinema;
+ if(!seq)return s;
+ const ease=smooth(.98,2,seq.age);
+ return {x:mix(seq.center.x+55,seq.x,ease),y:mix(seq.center.y,seq.y,ease),zoom:mix(seq.zoom*1.52,seq.zoom,ease)};
+}
+function jumpEntryLights(g,s,view,dpr){
+ const seq=s.entryCinema;if(!seq)return;
+ const {width:w,height:h,k,l,t}=view;
+ g.save();g.setTransform(dpr,0,0,dpr,0,0);
+ const fade=1-smooth(.03,.54,seq.age);
+ g.fillStyle='rgba(2,2,7,'+fade+')';g.fillRect(0,0,w,h);
+ g.globalCompositeOperation='screen';
+ for(const a of seq.arrivals){
+  const age=seq.age-a.at;if(age<-.16||age>.49)continue;
+  const x=a.unit.x*k+l,y=a.unit.y*k+t,flare=1-smooth(.018,.39,Math.max(0,age));
+  const streak=(age<0?smooth(-.16,0,age):1-smooth(0,.15,age))*(w*.61+60);
+  g.save();g.translate(x,y);g.rotate(a.angle);
+  if(streak>1){
+   const jet=g.createLinearGradient(-streak,0,0,0);
+   jet.addColorStop(0,'#8a75ff00');jet.addColorStop(.67,'#8bafff80');jet.addColorStop(1,'#fff2e9');
+   g.fillStyle=jet;g.globalAlpha=.92;
+   g.beginPath();g.moveTo(-streak,0);g.lineTo(-14,-4);g.lineTo(7,0);g.lineTo(-14,4);g.closePath();g.fill();
+  }
+  if(age>=0){
+   localizedBloom(g,0,0,72+age*90,'#acb8ff',flare*.68);
+   g.globalAlpha=flare*.74;g.strokeStyle='#c9d7ff';g.lineWidth=1.1;
+   g.beginPath();g.ellipse(0,0,11+age*62,19+age*112,0,0,TAU);g.stroke();
+   for(let i=0;i<15;i++){
+    const angle=hash(i,29,a.unit.mk??1)*TAU,r=(20+hash(i,11,761)*132)*age;
+    g.fillStyle=i%3?'#aabaff':'#fff0d9';g.fillRect(Math.cos(angle)*r,Math.sin(angle)*r,1.3,1.1);
+   }
+  }
+  g.restore();
+ }
+ g.globalCompositeOperation='source-over';g.restore();
+}
+
 function cargoAurora(kind,elapsed){
  const canvas=$('cargo-aurora'),w=canvas.clientWidth,h=canvas.clientHeight;
  if(!w||!h)return;
  const dpr=Math.min(1.5,devicePixelRatio||1),dw=Math.round(w*dpr),dh=Math.round(h*dpr);
  if(canvas.width!==dw||canvas.height!==dh){canvas.width=dw;canvas.height=dh;}
  const g=canvas.getContext('2d'),[,hue,accent]=cargoPalettes[kind];
- const rise=smooth(.14,1.2,elapsed),time=elapsed*.72;
+ const rise=smooth(.10,1.08,elapsed),time=elapsed*.72;
  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  const base=g.createRadialGradient(w*.51,h*.61,1,w*.51,h*.61,w*.52);
  base.addColorStop(0,rgb(hue,.36*rise));base.addColorStop(1,rgb(accent,0));
  g.fillStyle=base;g.fillRect(0,0,w,h);
+ cinemaRays(g,w,h,time,[hue,accent,[219,222,255]],rise*(.42+.54*Math.exp(-((elapsed-1.04)**2)*6)));
  g.globalCompositeOperation='screen';
- for(let band=0;band<4;band++){
+ for(let band=0;band<6;band++){
   const color=band%2?hue:accent;
   const bounds=x=>h*(.28+band*.095+.112*Math.sin(x*9+time*.42+band*1.4)+.065*Math.sin(x*17-time*.52));
   const length=h*(.29+band*.017);
@@ -6270,8 +6354,8 @@ function cargoAurora(kind,elapsed){
   }
   for(let i=36;i>=0;i--){const x=i/36;g.lineTo(x*w,bounds(x)+length*Math.sin(Math.PI*x));}
   g.closePath();g.fill();
-  for(let i=2;i<40;i++){
-   const x=i/40,y=bounds(x),light=.25+.75*hash(i,band,271);
+  for(let i=2;i<92;i++){
+   const x=i/92,y=bounds(x),light=.25+.75*hash(i,band,271);
    g.strokeStyle=rgb(color,light*.25*rise*Math.sin(Math.PI*x));g.lineWidth=1;
    g.beginPath();g.moveTo(x*w,y+length*.08);g.lineTo(x*w-3,y+length*(.5+light*.5));g.stroke();
   }
@@ -6308,8 +6392,8 @@ function launchCargoCinema(kind){
   if(run!==cargoRun||!dialog.open)return;
   const t=(now-start)/1000;
   cargoAurora(kind,t);
-  if(t>=1.65&&cargoRevealFinish)finish();
-  if(t<3.1)cargoFrame=requestAnimationFrame(frame);
+  if(t>=2.12&&cargoRevealFinish)finish();
+  if(t<4.2)cargoFrame=requestAnimationFrame(frame);
  };
  cargoFrame=requestAnimationFrame(frame);
 }
@@ -7019,6 +7103,7 @@ function startSortie(test=false,mission=operationsById.get(anchor),lab=false,pro
  $('sortie-stats').hidden=$('sortie-debrief-note').hidden=$('sortie-conquests').hidden=$('sortie-hangar').hidden=true;
  $('salvage-return').hidden=$('salvage-pursue').hidden=$('salvage-quit').hidden=true;$('sortie-back').hidden=false;
  if(lab)rebuildDrill(battle);
+ if(!battle.test&&!lab)prepareJumpEntry(battle);
  $('sortie-sector').textContent=lab==='formation'?'REGISTRE DES CHÂSSIS':lab?'BANC DE TIR':'SECTEUR '+String(mission.sector).padStart(2,'0')+' · MENACE '+mission.level+'/6';
  renderExpeditionHUD(battle);
  $('sortie-name').textContent=lab==='formation'?'Formation MK1–MK9':lab?'Banc de tir':mission.name;$('capture-bar').max=battle.rules.hold;
@@ -7033,7 +7118,10 @@ function tickSortie(now){
  frameQueued=false;
  const b=battle;if(!b||debugDialog.open)return;
  const dt=clamp((now-(b.last??now))/1000,0,.05);b.last=now;
- updateSortie(b,dt);followTacticalCamera(b,dt);opticalContact(b);renderSortie(b);drawTacticalRadar(b,now);renderTacticalNotice(b);
+ if(b.entryCinema){
+  b.entryCinema.age+=dt;
+  if(b.entryCinema.age>=2)b.entryCinema=null;
+ }else{updateSortie(b,dt);followTacticalCamera(b,dt);opticalContact(b);}renderSortie(b);drawTacticalRadar(b,now);renderTacticalNotice(b);
  const remaining=Math.max(0,Math.ceil((b.extraction?.phase==='active'?b.extraction.deadline:b.rules.limit)-b.time));
  $('sortie-time').value=b.lab?'∞':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
  $('capture-bar').hidden=b.lab;$('capture-bar').value=b.hold;
@@ -7148,7 +7236,7 @@ function finishSortie(b){
  $('sortie-back').hidden=false;$('sortie-resume').hidden=true;$('sortie-retry').hidden=false;$('sortie-end').hidden=false;$('sortie-back').textContent=b.test?'Quitter le test':'Retour à la carte';$('sortie-back').focus();
 }
 function pauseSortie(){
- const b=battle;if(!b||b.result||b.extraction?.phase==='offer')return;
+ const b=battle;if(!b||b.entryCinema||b.result||b.extraction?.phase==='offer')return;
  b.paused=!b.paused;b.last=null;b.drag=null;b.touch=null;$('sortie-end').hidden=!b.paused;
  if(b.paused){
   $('sortie-stats').hidden=$('sortie-debrief-note').hidden=$('sortie-conquests').hidden=$('sortie-hangar').hidden=$('sortie-loot').hidden=true;
@@ -7176,7 +7264,7 @@ function returnFromSortie(destination=''){
 $('sortie-back').onclick=()=>returnFromSortie();
 $('sortie-conquests').onclick=()=>returnFromSortie('#conquetes');
 $('sortie-hangar').onclick=()=>returnFromSortie('#hangar');
-const playing=()=>battle&&!battle.paused&&!battle.result&&battle.extraction?.phase!=='offer';
+const playing=()=>battle&&!battle.entryCinema&&!battle.paused&&!battle.result&&battle.extraction?.phase!=='offer';
 
 let radarOpen=null;
 const radar=$('tactical-radar'),followButton=$('sortie-follow');
@@ -7618,7 +7706,7 @@ function refreshDebug(){
  $('debug-economy-exit').disabled=!!battle;
  $('debug-win').disabled=$('debug-lose').disabled=!battle?.test||!!battle.result||!!battle.lab;
  $('debug-briefing').disabled=$('debug-campaign-cargo').disabled=$('debug-elite').disabled=!!battle||briefing.open;
- for(const button of debugDialog.querySelectorAll('[data-debug-expedition],#debug-tow,#debug-extraction,#debug-wings,#debug-fx-preview,#debug-signal-contact,#debug-grand-fleet'))button.disabled=!!battle||briefing.open;
+ for(const button of debugDialog.querySelectorAll('[data-debug-expedition],#debug-tow,#debug-extraction,#debug-wings,#debug-fx-preview,#debug-signal-contact,#debug-grand-fleet,#debug-jump-entry'))button.disabled=!!battle||briefing.open;
 }
 $('debug-briefing').onclick=()=>{
  if(battle||briefing.open)return;
@@ -7653,6 +7741,10 @@ $('debug-grand-fleet').onclick=()=>{
  s.allies.forEach((u,i)=>{u.weapon=[12,13,14,15,16,17,10,9,8,14][i];});
  formSortieWings(s);s.followCamera={zoom:1.65};
  tacticalOrder(s,nearest(s.foes,s.rules.entry,Infinity),null,false,true);
+};
+$('debug-jump-entry').onclick=()=>{
+ launchTacticalTrial(operationsById.get('coeur-de-cendre'),[2,3,4,5,6,7,8,9]);
+ if(battle)prepareJumpEntry(battle);
 };
 $('debug-signal-contact').onclick=()=>{
  launchTacticalTrial(operationsById.get('signal-perdu'),[1,2,3]);
