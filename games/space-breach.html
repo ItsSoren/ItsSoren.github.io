@@ -3944,7 +3944,7 @@ function tickJump(s,u,dt){
   jump.entered=true;battleSpark(s,u.x,u.y,'#b3ccff','ability',1.5);
  }
  const step=Math.min(distance,u.speed*99.99*dt);
- if(distance>0){u.x+=dx*step/distance;u.y+=dy*step/distance;u.moving=true;}
+ if(distance>0){u.dir=Math.atan2(dy,dx);u.x+=dx*step/distance;u.y+=dy*step/distance;u.moving=true;}
  if(s.time>=jump.end){
   u.x=jump.to.x;u.y=jump.to.y;u.jump=null;
   battleSpark(s,u.x,u.y,'#ffacd9','ability',1.8);
@@ -4255,12 +4255,8 @@ function tickExpeditionTransport(s,u,dt){
  const d=gapTo(u,p);
  if(gapTo(u,u.destination)<35){u.evacuated=true;u.moving=false;return;}
  if(d<.01)return;
- const speed=Math.min(d,u.speed*dt),to={x:u.x+(p.x-u.x)*speed/d,y:u.y+(p.y-u.y)*speed/d};
- if(clearLane(s.rules,u,to,15)){
-  const a=Math.atan2(p.y-u.y,p.x-u.x),delta=Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir));
-  u.dir+=clamp(delta,-4*dt,4*dt);
-  u.x=to.x;u.y=to.y;u.moving=true;u.travelled=(u.travelled??0)+speed;
- }
+ const step=advanceFlightWaypoint(s,u,p,0,dt,4,u.speed);
+ if(step)u.travelled=(u.travelled??0)+step;
 }
 function completeExpeditionStage(s){
  const e=s.expedition;
@@ -4734,6 +4730,29 @@ function advanceContact(s,u){
  return nearest(s.foes.filter(canFire),u,u.range);
 }
 function turnRate(u,s){return (6/(1+Math.max(0,(u.mk??1)-2)*.31))*(u.agility??1)*(statusActive(s,u,'driftUntil')?1.8:1);}
+// Turn towards the current navigation waypoint before translating.
+function faceFlightWaypoint(u,p,dt,rate){
+ const heading=Math.atan2(p.y-u.y,p.x-u.x),delta=wrapAngle(heading-u.dir);
+ const turnTime=Math.abs(delta)/Math.max(.001,rate);
+ if(turnTime>=dt){
+  u.dir=wrapAngle(u.dir+clamp(delta,-rate*dt,rate*dt));
+  return 0;
+ }
+ u.dir=wrapAngle(heading);
+ return dt-turnTime;
+}
+function advanceFlightWaypoint(s,u,p,stop,dt,rate,speed){
+ const d=gapTo(u,p);
+ if(d<=stop+.05)return 0;
+ const thrustTime=faceFlightWaypoint(u,p,dt,rate);
+ if(thrustTime<=0)return 0;
+ const step=Math.min(speed*thrustTime,d-stop);
+ if(step<=0)return 0;
+ const projected={x:u.x+(p.x-u.x)*step/d,y:u.y+(p.y-u.y)*step/d};
+ if(!clearLane(s.rules,u,projected,15))return 0;
+ u.x=projected.x;u.y=projected.y;u.moving=true;
+ return step;
+}
 function updateSortie(s,dt){
  if(s.paused||s.planning||s.result||s.extraction?.phase==='offer')return;
  s.time+=dt;
@@ -4754,22 +4773,24 @@ function updateSortie(s,dt){
    const patrol=u.patrolCenter&&clearPoint(s.rules,{x:u.patrolCenter.x+Math.cos(s.time*.21+u.patrolPhase)*105,y:u.patrolCenter.y+Math.sin(s.time*.21+u.patrolPhase)*83},39);
    const goal=u.contact||statusActive(s,u,'stalledUntil')?null:u.objective==='intercept'?(s.time<(u.departure??0)?null:s.rules.exit):u.side?(target??escort??(u.salvagePursuit&&s.extraction?(s.extraction.carrier??s.extraction.exit):u.towPursuit&&s.tow?(s.tow.carrier??s.tow.drop):s.call?s.rules.base:patrol??u.patrol)):(u.order?.target??u.order);
   const look=u.contact??(assigned??(!u.order||u.order.escort||u.side?target:null))??goal;
-  if(look){
-   const a=Math.atan2(look.y-u.y,look.x-u.x);
-   u.dir+=clamp(Math.atan2(Math.sin(a-u.dir),Math.cos(a-u.dir)),-dt*turnRate(u,s),dt*turnRate(u,s));
-  }
-  if(goal){
-   const path=routeGoal(s,u,goal);
-   if(path){
-    const d=gapTo(path,u),stop=path===goal&&u.order?.escort?92:path===goal&&goal===target?u.range*.79:5*(u.formation??1);
-    if(d>stop+.05){
-     const step=Math.min(u.speed*(s.tow?.carrier===u ? .64 : 1)*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1)*dt,d-stop);
-     const projected={x:u.x+(path.x-u.x)*step/d,y:u.y+(path.y-u.y)*step/d};
-     if(clearLane(s.rules,u,projected,15)){u.x=projected.x;u.y=projected.y;u.moving=true;if(u.headingOut)u.fleeDistance=(u.fleeDistance??0)+step;}
-    }else if(path===goal&&u.order&&!u.order.target)advanceTacticalOrder(u);
+   let navigating=false;
+   if(goal){
+    const path=routeGoal(s,u,goal);
+    if(path){
+     const d=gapTo(path,u),stop=path===goal&&u.order?.escort?92:path===goal&&goal===target?u.range*.79:5*(u.formation??1);
+     if(d>stop+.05){
+      navigating=true;
+      const speed=u.speed*(s.tow?.carrier===u ? .64 : 1)*(goal===target?1:(u.thrust??1))*(statusActive(s,u,'speedUntil')?4:1);
+      const step=advanceFlightWaypoint(s,u,path,stop,dt,turnRate(u,s),speed);
+      if(step&&u.headingOut)u.fleeDistance=(u.fleeDistance??0)+step;
+     }else if(path===goal&&u.order&&!u.order.target)advanceTacticalOrder(u);
+    }
    }
-  }
-  shootWhenReady(s,u,target);
+   // While travelling, the hull faces the route; stationary ships can aim at targets.
+   if(!navigating&&look&&gapTo(u,look)>.01){
+    faceFlightWaypoint(u,look,dt,turnRate(u,s));
+   }
+   shootWhenReady(s,u,target);
  }
  for(const team of [s.allies,s.foes])for(let i=0;i<team.length;i++)for(let j=i+1;j<team.length;j++){
   const a=team[i],b=team[j],d=gapTo(a,b);
