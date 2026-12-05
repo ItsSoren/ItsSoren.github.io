@@ -43,7 +43,10 @@ const PROJECTS = [...new Set([...document.querySelectorAll('[data-game-link]')].
         snapshot=>{
           const text=displayNumber(snapshot.val());
           elements.forEach(el=>{
-            if (el) el.textContent=text;
+            if (el) {
+              el.textContent=text;
+              el.closest('.stats').hidden=false;
+            }
           });
         },
         ()=>{
@@ -62,17 +65,6 @@ const PROJECTS = [...new Set([...document.querySelectorAll('[data-game-link]')].
 
         await signInAnonymously(auth);
         firebaseReady=true;
-
-        // Une VISITE = un chargement de la page vitrine.
-        if (document.body.dataset.countSite === 'true') addOne('galleryStats/site/visits').catch(()=>{});
-
-        // Un VISITEUR = une première visite dans ce navigateur.
-        const siteVisitorKey='sorens_games_gallery_visitor_v1';
-
-        if (document.body.dataset.countSite === 'true' && !localStorage.getItem(siteVisitorKey)) {
-          await addOne('galleryStats/site/visitors');
-          localStorage.setItem(siteVisitorKey,'1');
-        }
 
         watch(
           'galleryStats/site/visits',
@@ -96,6 +88,18 @@ const PROJECTS = [...new Set([...document.querySelectorAll('[data-game-link]')].
             [...document.querySelectorAll(`[data-launches="${project.slug}"]`)]
           );
         }
+        // Une VISITE = un chargement de la page vitrine.
+        if (document.body.dataset.countSite === 'true') addOne('galleryStats/site/visits').catch(()=>{});
+
+        // Un VISITEUR = une première visite dans ce navigateur.
+        const siteVisitorKey='sorens_games_gallery_visitor_v1';
+
+        if (document.body.dataset.countSite === 'true' && !localStorage.getItem(siteVisitorKey)) {
+          addOne('galleryStats/site/visitors')
+            .then(()=>localStorage.setItem(siteVisitorKey,'1'))
+            .catch(()=>{});
+        }
+
       } catch (error) {
         console.warn('[Gallery Stats] Firebase indisponible :',error);
       }
@@ -139,7 +143,7 @@ const PROJECTS = [...new Set([...document.querySelectorAll('[data-game-link]')].
           event.altKey ||
           event.button===1
         ) {
-          countGameLaunch(slug);
+          countGameLaunch(slug).catch(()=>{});
           return;
         }
 
